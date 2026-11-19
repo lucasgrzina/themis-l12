@@ -65,4 +65,10 @@ return [
         'tz' => env('TIME_TZ', 'America/Argentina/Buenos_Aires'),
     ],
 
+    // Notificaciones por Teams (flujo de Power Automate con trigger HTTP; la URL lleva la firma sig=).
+    'teams' => [
+        'enabled'     => (bool) env('TEAMS_ENABLED', false),
+        'webhook_url' => env('TEAMS_WEBHOOK_URL'),
+    ],
+
 ];

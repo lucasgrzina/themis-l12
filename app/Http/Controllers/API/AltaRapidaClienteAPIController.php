@@ -32,7 +32,7 @@ class AltaRapidaClienteAPIController extends AppBaseController
     /** GET combos/alta-rapida */
     public function combos(TipoDocumentoRepository $tipoDocRepo)
     {
-        $usuarios = User::with('areas')->whereVisible(true)->orderBy('name')->get()
+        $usuarios = User::with('areas')->whereVisible(true)->whereActivo(true)->orderBy('name')->get()
             ->map(function ($u) {
                 return [
                     'id'       => $u->id,
@@ -137,7 +137,7 @@ class AltaRapidaClienteAPIController extends AppBaseController
             'cliente.fecha_entrevista' => 'required|date_format:d/m/Y',
             'observacion'              => 'nullable|string',
             'destinatarios'            => 'nullable|array',
-            'destinatarios.*'          => 'integer|exists:users,id',
+            'destinatarios.*'          => 'integer|exists:users,id,activo,1',
             'aviso.motivo'             => 'required_with:destinatarios.0',
             'aviso.fecha'              => 'required_with:destinatarios.0',
             'documentos'               => 'nullable|array',
@@ -152,7 +152,7 @@ class AltaRapidaClienteAPIController extends AppBaseController
             'cliente.fecha_entrevista.date_format' => 'La fecha de entrevista debe tener formato DD/MM/AAAA.',
             'aviso.motivo.required_with'        => 'Ingrese el motivo del aviso.',
             'aviso.fecha.required_with'         => 'Ingrese la fecha del aviso.',
-            'destinatarios.*.exists'            => 'Alguno de los destinatarios ya no existe.',
+            'destinatarios.*.exists'            => 'Alguno de los destinatarios ya no existe o está inactivo.',
         ]);
 
         if ($v->fails()) {
@@ -259,6 +259,11 @@ class AltaRapidaClienteAPIController extends AppBaseController
                     if ($dest && $dest->email) {
                         Mail::queue(new AltaClienteAviso($cliente, $aviso, $dest, $creador, $observacion, $docs));
                         $res['enviados']++;
+                        app(\App\Services\TeamsNotifier::class)->enviar(
+                            $dest->email,
+                            'Nuevo cliente: ' . $cliente->nombre_completo,
+                            $creador->name . ' dio de alta al cliente. Aviso: ' . $aviso->motivo
+                        );
                     }
                 } catch (\Exception $e) {
                     $res['fallidos']++;
