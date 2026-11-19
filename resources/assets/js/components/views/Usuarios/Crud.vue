@@ -61,7 +61,7 @@
 				<label for="role">Rol</label>
 
 				  <select v-model="selectedItem.role" class="form-control" name="role" v-validate="'required'" data-vv-validate-on="none">
-					  <option v-for="option in info.roles" v-bind:value="option">
+					  <option v-for="option in rolesAsignables" v-bind:value="option">
 					    {{ option.name }}
 					  </option>
 				  </select>
@@ -216,6 +216,15 @@ export default {
     // modificacion se conserva el valor actual del usuario (no se envia cambiado).
     canSetTimeLevel () {
       return !!this.$store.getters.hasAnyPerm('usuarios:NT')
+    },
+    // El rol Superadmin solo lo puede asignar un Superadmin. Para el resto se
+    // oculta, salvo que el usuario que se edita ya lo tenga (no perder la seleccion).
+    rolesAsignables () {
+      const soyAdmin = !!(this.authUser && this.authUser.role && this.authUser.role.name === 'Superadmin')
+      const actual = this.selectedItem && this.selectedItem.role
+      return (this.info.roles || []).filter(r =>
+        r.name !== 'Superadmin' || soyAdmin || (actual && actual.name === 'Superadmin')
+      )
     }
   },
   mounted () {

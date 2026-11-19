@@ -303,6 +303,19 @@ class UserController extends AppBaseController
         }
 
         $this->validate($request, $rules);
+
+        // Superadmin solo lo puede asignar un Superadmin (o se conserva si el usuario ya lo tiene).
+        $roleName = data_get($request->get('role'), 'name');
+        if ($roleName === 'Superadmin' && !$request->user()->hasRole('Superadmin')) {
+            $yaEsSuperadmin = $request->get('id', 0) > 0
+                && optional(\App\User::find($request->get('id')))->hasRole('Superadmin');
+
+            if (!$yaEsSuperadmin) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'role' => ['El rol Superadmin no se puede asignar.'],
+                ]);
+            }
+        }
     }
 
 }
