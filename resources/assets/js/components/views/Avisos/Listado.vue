@@ -26,8 +26,8 @@
 	                	<template v-if="!list.loading">
 		                	<tr v-for="(value,index) in authUser.avisos">
 			                  <td>{{ value.fecha | datetimeFormat(false,inputFormatDate) }}</td>
-			                  <td>{{ value.cliente.nombre_completo }}</td>
-			                  <td>{{ value.user.name }}</td>
+			                  <td>{{ value.cliente ? value.cliente.nombre_completo : '' }}</td>
+			                  <td>{{ value.user ? value.user.name : '' }}</td>
 			                  <td v-if="value.type == 'A'">{{ aAreas[value.type_id] }}</td>
 			                  <td v-else>{{ aUsuarios[value.type_id] }}</td>
 			                  <td>{{ value.motivo }}</td>
@@ -122,8 +122,8 @@ export default {
 			filtros: {
 				page: 1,
 				orderBy: 'fecha',
-				sortedBy: 'asc'
-			},				
+				sortedBy: 'desc'
+			},
 			selectedItem: null,
 			selectedIndex: -1,
 			modalCliente: {

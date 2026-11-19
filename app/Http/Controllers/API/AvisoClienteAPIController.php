@@ -310,6 +310,8 @@ class AvisoClienteAPIController extends AppBaseController
             $hasta = \Carbon\Carbon::today()->addDays(config('themis.avisos.dias_previos',0))->format('Y-m-d 23:59:59');
             return $query
                         ->whereDescartado(false)
+                        // Excluye avisos de clientes borrados (soft delete) o inexistentes
+                        ->whereHas('cliente')
                         ->where(function ($query) use($user_id,$area_ids,$resp_de_areas,$resp_de_usuarios) {
                             $query->where(function ($query) use($user_id) {
                                 $query->whereType('U')->whereTypeId($user_id);
