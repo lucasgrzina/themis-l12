@@ -32,6 +32,14 @@
             <datalist id="timer-referencias"><option v-for="r in referencias">{{ r.nombre }}</option></datalist>
           </div>
           <div class="form-group col-sm-12">
+            <label>Tipo de hora <span class="text-red">*</span></label>
+            <select v-model="finish.tipo_facturacion" class="form-control">
+              <option :value="null" disabled>Seleccione el tipo…</option>
+              <option v-for="t in tipos" :value="t.value">{{ t.label }}</option>
+            </select>
+            <span class="help-block" style="margin-bottom:0;">Requerido para vincular.</span>
+          </div>
+          <div class="form-group col-sm-12">
             <label>Descripción</label>
             <textarea v-model="finish.descripcion" class="form-control"></textarea>
           </div>
@@ -71,13 +79,18 @@ export default {
       saveMenu: false,
       gestiones: [],
       referencias: [],
-      finish: { errors: '', cliente: null, cliente_id: null, gestion_id: null, referencia: null, descripcion: '' }
+      tipos: [
+        { value: 'abono', label: 'Facturable por abono/presupuesto' },
+        { value: 'por_hora', label: 'Facturable por hora' },
+        { value: 'no_facturable', label: 'No facturable' }
+      ],
+      finish: { errors: '', cliente: null, cliente_id: null, gestion_id: null, referencia: null, tipo_facturacion: null, descripcion: '' }
     }
   },
   computed: {
     ...mapGetters(['isTimeLevel']),
     visible () {
-      return this.isTimeLevel(5) || this.isTimeLevel(1)
+      return this.isTimeLevel(5) || this.isTimeLevel(1) || this.isTimeLevel(2)
     },
     clientes () {
       return _.sortBy(this.$store.state.general.clientesTime, o => o.nombre_completo)
@@ -122,7 +135,7 @@ export default {
       if (!this.timer) { this.finishOpen = false; return }
       this.finish = {
         errors: '', cliente: null, cliente_id: null, gestion_id: null,
-        referencia: 'Temas Varios', descripcion: this.timer.descripcion || ''
+        referencia: 'Temas Varios', tipo_facturacion: null, descripcion: this.timer.descripcion || ''
       }
       this.referencias = []
       Api.combos('time/am-horas').then(resp => {
@@ -154,12 +167,17 @@ export default {
         f.errors = 'Para vincular completá cliente, gestión y referencia.'
         return
       }
+      if (vincular && !f.tipo_facturacion) {
+        f.errors = 'Para vincular indicá el tipo de hora.'
+        return
+      }
       f.errors = ''
       this.busy = true
       let data = { descripcion: f.descripcion }
       // "Sin vincular" conserva lo que se haya completado; el servidor decide el estado
       if (f.cliente_id) {
         data = Object.assign(data, { cliente_id: f.cliente_id, gestion_id: f.gestion_id, referencia: f.referencia })
+        if (f.tipo_facturacion) data.tipo_facturacion = f.tipo_facturacion
       }
       this.$store.dispatch('stopTimer', data).then(() => {
         this.finishOpen = false

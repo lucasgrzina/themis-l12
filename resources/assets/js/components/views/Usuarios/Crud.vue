@@ -76,8 +76,8 @@
 				<select v-model="selectedItem.time_level" class="form-control" name="time_level">
 					<option :value="null">No usa</option>
 					<option :value="5">Administrador</option>
-					<option :value="1">Nivel 1</option>
-					<option :value="2">Nivel 2</option>
+					<option :value="1">Gerente de Area</option>
+					<option :value="2">Abogado</option>
 				</select>
 			</div>
 
@@ -172,7 +172,7 @@ export default {
 			  	{
 			  		name: 'time_level',
 			  		title: 'Time: Nivel',
-			  		callback: 'tagAssoc|{"null":["No usa","bg-red"],"1":["Nivel 1","bg-purple disabled"],"2":["Nivel 2","bg-purple"],"5": ["Administrador","bg-purple-active"]}'
+			  		callback: 'tagAssoc|{"null":["No usa","bg-red"],"1":["Gerente de Area","bg-purple disabled"],"2":["Abogado","bg-purple"],"5": ["Administrador","bg-purple-active"]}'
 			  	},
 			  	{
 			  		name: 'activo',

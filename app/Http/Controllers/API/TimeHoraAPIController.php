@@ -80,6 +80,8 @@ class TimeHoraAPIController extends AppBaseController
                 ? (int) $request->get('user_id')
                 : request()->user()->id;
             $input['estado'] = 'vinculada';
+            // 'facturar' (booleano usado por los informes) se deriva del tipo elegido.
+            $input['facturar'] = ($input['tipo_facturacion'] ?? null) === TimeHora::TIPO_NO_FACTURABLE ? 0 : 1;
             $input = array_merge($input, $this->inicioFin($input['fecha'], $request->get('hora_inicio'), $request->get('hora_fin')));
             $model = $this->repository->create($input);
             DB::commit();
@@ -135,7 +137,16 @@ class TimeHoraAPIController extends AppBaseController
                 throw new \Exception(trans('api.not_found'), 1);
             }
 
+            // Solo el administrador del Time (nivel 5) puede modificar horas de otro
+            // usuario. El resto solo puede modificar las suyas.
+            if ((int) request()->user()->time_level !== 5
+                && (int) $model->user_id !== (int) request()->user()->id) {
+                throw new \Exception('No está autorizado para modificar horas de otro usuario.', 1);
+            }
+
             $input['estado'] = 'vinculada';
+            // 'facturar' (booleano usado por los informes) se deriva del tipo elegido.
+            $input['facturar'] = ($input['tipo_facturacion'] ?? null) === TimeHora::TIPO_NO_FACTURABLE ? 0 : 1;
             // Solo el administrador del Time (nivel 5) puede reasignar el autor de la hora.
             if ((int) request()->user()->time_level !== 5) {
                 unset($input['user_id']);
@@ -171,6 +182,13 @@ class TimeHoraAPIController extends AppBaseController
             return $this->sendError(trans('api.not_found'));
         }
 
+        // Solo el administrador del Time (nivel 5) puede eliminar horas de otro
+        // usuario. El resto solo puede eliminar las suyas.
+        if ((int) request()->user()->time_level !== 5
+            && (int) $model->user_id !== (int) request()->user()->id) {
+            return $this->sendError('No está autorizado para eliminar horas de otro usuario.', 403);
+        }
+
         $model->delete();
 
         return $this->sendResponse($id, trans('api.success'));
@@ -183,21 +201,29 @@ class TimeHoraAPIController extends AppBaseController
         return $this->sendResponse($ids, trans('api.success'));   
     }    
 
+    /**
+     * Cambia el tipo de facturacion de una hora desde el listado (solo nivel 5).
+     * Mantiene sincronizado el booleano 'facturar' usado por los informes.
+     */
     public function facturar(Request $request)
     {
-        $input = $request->only(['id','facturar']);
+        $this->validate($request, [
+            'id' => 'required',
+            'tipo_facturacion' => 'required|in:abono,por_hora,no_facturable',
+        ]);
 
         try
         {
-            DB::beginTransaction();        
+            DB::beginTransaction();
 
-            $model = $this->repository->findWithoutFail($input['id']);
+            $model = $this->repository->findWithoutFail($request->get('id'));
 
             if (empty($model)) {
                 throw new \Exception(trans('api.not_found'), 1);
             }
 
-            $model->facturar = $input['facturar'];
+            $model->tipo_facturacion = $request->get('tipo_facturacion');
+            $model->facturar = $model->tipo_facturacion === TimeHora::TIPO_NO_FACTURABLE ? 0 : 1;
             $model->save();
 
             DB::commit();
@@ -308,7 +334,11 @@ class TimeHoraAPIController extends AppBaseController
             if ($fin->lt($timer->inicio)) {
                 $fin = $timer->inicio->copy();
             }
-            $this->cerrarTimer($timer, $request->only(['cliente_id', 'gestion_id', 'referencia', 'descripcion']), $fin);
+            // Si se está vinculando (cliente+gestión+referencia), el tipo es obligatorio.
+            if ($request->filled('cliente_id') && $request->filled('gestion_id') && $request->filled('referencia')) {
+                $this->validate($request, ['tipo_facturacion' => 'required|in:abono,por_hora,no_facturable']);
+            }
+            $this->cerrarTimer($timer, $request->only(['cliente_id', 'gestion_id', 'referencia', 'descripcion', 'tipo_facturacion']), $fin);
             DB::commit();
         }
         catch(\Exception $e)
@@ -357,6 +387,7 @@ class TimeHoraAPIController extends AppBaseController
             'cliente_id' => 'required',
             'gestion_id' => 'required',
             'referencia' => 'required',
+            'tipo_facturacion' => 'required|in:abono,por_hora,no_facturable',
         ]);
 
         $model = TimeHora::where('user_id', request()->user()->id)->where('estado', 'pendiente')->find($id);
@@ -364,7 +395,8 @@ class TimeHoraAPIController extends AppBaseController
             return $this->sendError(trans('api.not_found'));
         }
 
-        $model->fill($request->only(['cliente_id', 'gestion_id', 'referencia', 'descripcion']));
+        $model->fill($request->only(['cliente_id', 'gestion_id', 'referencia', 'descripcion', 'tipo_facturacion']));
+        $model->facturar = $model->tipo_facturacion === TimeHora::TIPO_NO_FACTURABLE ? 0 : 1;
         $model->estado = 'vinculada';
         $model->save();
 
@@ -382,6 +414,10 @@ class TimeHoraAPIController extends AppBaseController
         $timer->fin = $fin;
         $timer->minutos = $minutos;
         $timer->estado = ($timer->cliente_id && $timer->gestion_id && $timer->referencia) ? 'vinculada' : 'pendiente';
+        // 'facturar' (booleano de los informes) se sincroniza con el tipo si quedó clasificada.
+        if ($timer->tipo_facturacion) {
+            $timer->facturar = $timer->tipo_facturacion === TimeHora::TIPO_NO_FACTURABLE ? 0 : 1;
+        }
         $timer->save();
     }
 

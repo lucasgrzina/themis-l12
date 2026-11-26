@@ -90,7 +90,7 @@ class User extends Authenticatable implements JWTSubject
 
     public function getTimeLevelDescAttribute($value) 
     {
-        $tl = [1 => 'Nivel 1',2 => 'Nivel 2',5 => 'Administrador','' => 'No usa'];
+        $tl = [1 => 'Gerente de Area',2 => 'Abogado',5 => 'Administrador','' => 'No usa'];
         
         return isset($this->attributes['time_level']) ? $tl[$this->attributes['time_level']] : '';
     }

@@ -36,6 +36,7 @@ class TimeHora extends Model
         'gestion_id',
         'referencia',
         'facturar',
+        'tipo_facturacion',
         'descripcion',
         'fecha',
         'minutos',
@@ -43,6 +44,28 @@ class TimeHora extends Model
         'inicio',
         'fin'
     ];
+
+    /**
+     * Tipos de facturacion posibles para una hora cargada.
+     */
+    const TIPO_ABONO = 'abono';
+    const TIPO_POR_HORA = 'por_hora';
+    const TIPO_NO_FACTURABLE = 'no_facturable';
+
+    public static $tiposFacturacion = [
+        self::TIPO_ABONO => 'Facturable por abono/presupuesto',
+        self::TIPO_POR_HORA => 'Facturable por hora',
+        self::TIPO_NO_FACTURABLE => 'No facturable',
+    ];
+
+    /**
+     * Etiqueta legible del tipo de facturacion (vacio si no esta clasificada).
+     */
+    public function getTipoFacturacionLabelAttribute()
+    {
+        $tipo = $this->attributes['tipo_facturacion'] ?? null;
+        return $tipo && isset(self::$tiposFacturacion[$tipo]) ? self::$tiposFacturacion[$tipo] : '';
+    }
 
     /**
      * The attributes that should be casted to native types.
@@ -55,6 +78,7 @@ class TimeHora extends Model
         'gestion_id' => 'integer',
         'referencia' => 'string',
         'facturar' => 'boolean',
+        'tipo_facturacion' => 'string',
         'descripcion' => 'string',
         'fecha' => 'date',
         'minutos' => 'integer',
@@ -73,7 +97,8 @@ class TimeHora extends Model
         'gestion_id' => 'required',
         //'referencia_id' => 'required_if:referencia,==,null',
         //'fecha' => 'required',
-        'minutos' => 'required'
+        'minutos' => 'required',
+        'tipo_facturacion' => 'required|in:abono,por_hora,no_facturable'
     ];
 
     public $appends = ['fecha_dp'];

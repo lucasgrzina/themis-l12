@@ -69,6 +69,10 @@ class LiquidacionService
             return [(int) $cliente_id];
         }
         $conHoras = TimeHora::whereBetween('fecha', [$desde, $hasta])
+            ->where(function ($q) {
+                $q->whereNull('tipo_facturacion')
+                  ->orWhere('tipo_facturacion', '!=', TimeHora::TIPO_NO_FACTURABLE);
+            })
             ->distinct()->pluck('cliente_id')->toArray();
         $periodoMes = Carbon::parse($desde)->startOfMonth()->format('Y-m-d');
         $conPresup = TimePresupuesto::where('periodo', $periodoMes)
@@ -226,9 +230,15 @@ class LiquidacionService
             }
         }
 
+        // Las horas marcadas 'No facturable' no se liquidan. Las sin clasificar
+        // (nulo: timer/legado) siguen computando como hasta ahora.
         $horasPorUser = TimeHora::select('user_id', DB::raw('SUM(minutos) as min'))
             ->where('cliente_id', $cliente->id)
             ->whereBetween('fecha', [$desde, $hasta])
+            ->where(function ($q) {
+                $q->whereNull('tipo_facturacion')
+                  ->orWhere('tipo_facturacion', '!=', TimeHora::TIPO_NO_FACTURABLE);
+            })
             ->groupBy('user_id')->get();
 
         $minPorUser = [];

@@ -132,7 +132,7 @@ class TimeAnalisisService
             ->leftJoin('time_gestiones as g', 'g.id', '=', 'h.gestion_id')
             ->orderBy('h.fecha')->orderBy('u.name')->orderBy('c.nombre_completo')->orderBy('h.id')
             ->get(['h.fecha', 'u.name as abogado', 'c.nombre_completo as cliente', 'g.nombre as gestion',
-                   'h.referencia', 'h.descripcion', 'h.minutos', 'h.facturar', 'h.estado']);
+                   'h.referencia', 'h.descripcion', 'h.minutos', 'h.facturar', 'h.tipo_facturacion', 'h.estado']);
 
         return ['desde' => $desde, 'hasta' => $hasta, 'rows' => $rows];
     }

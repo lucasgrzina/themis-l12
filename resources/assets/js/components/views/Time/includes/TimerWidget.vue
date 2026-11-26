@@ -18,7 +18,7 @@ export default {
     ...mapGetters(['isTimeLevel']),
     ...mapState(['authUser']),
     visible () {
-      return this.isTimeLevel(5) || this.isTimeLevel(1)
+      return this.isTimeLevel(5) || this.isTimeLevel(1) || this.isTimeLevel(2)
     }
   },
   watch: {

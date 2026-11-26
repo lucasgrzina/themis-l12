@@ -4,7 +4,7 @@
           <fieldset class="transparente" :disabled="!canFilter">
             <div class="filter-bar">
                 <form class="form-inline">
-                    <div v-if="isTimeLevel(5)" class="form-group">
+                    <div class="form-group">
                       <label for="user_id" style="display:block;">Abogado</label>
                         <select v-model="filtros.user_id" class="form-control" name="user_id">
                           <option :value="null">Todos</option>
@@ -50,7 +50,7 @@
                     </div>
                 </form>    
             </div>
-             <div class="top-actions" v-if="!isTimeLevel(2)">
+             <div class="top-actions">
                 <button-type type="new" @click="create()"></button-type>
              </div>
           </fieldset>
@@ -111,10 +111,9 @@ export default {
       let _this = this;
       Api.combos('time/abogados').then((resp) => {
         _this.info.abogados = resp.data;
-        if (_this.isTimeLevel(5)) {
-          _this.filtros.user_id = null;
-        }
-        _this.canFilter = true;        
+        // Todos los niveles ven por defecto las horas de todos (user_id = null = "Todos").
+        _this.filtros.user_id = null;
+        _this.canFilter = true;
         _this.doFilter();
       });     
     },

@@ -20,7 +20,7 @@
 		</div>
 	</div>
 
-	<timer-bar v-if="isTimeLevel(5) || isTimeLevel(1)" @show-pendientes="verPendientes"></timer-bar>
+	<timer-bar v-if="isTimeLevel(5) || isTimeLevel(1) || isTimeLevel(2)" @show-pendientes="verPendientes"></timer-bar>
 
     <div class="box">
 	    <div v-if="firstFilter" class="box-body table-responsive no-padding">
@@ -33,8 +33,8 @@
 		              <th>Cliente</th>
 		              <th>Gestión</th>
 		              <th>Referencia</th>
-		              <th class="text-center">Facturar</th>
-		              <th class="text-center"  v-if="!isTimeLevel(2)">Editar</th>
+		              <th class="text-center">Tipo de hora</th>
+		              <th class="text-center">Editar</th>
 		            </tr>
 		            <tr v-for="(item,index) in list.data.data"  v-if="!list.loading">
 		            	<td class="text-center">{{ item.fecha | dateFormat }}</td>
@@ -44,12 +44,12 @@
 		            	<td>{{ item.gestion ? item.gestion.nombre : '' }}</td>
 		            	<td>{{ item.referencia }}</td>
 		            	<td class="text-center">
-		            		<a href="javascript:void(0)" v-if="isTimeLevel(5)" @click="facturar(item)" style="font-size:20px;line-height:20px;color: #605ca8;">
-		            			<i class="fa" :class="{'fa-check-square-o':item.facturar,'fa-square-o':!item.facturar}"></i>
-		            		</a>
-		            		<i v-else class="fa" :class="{'fa-check-square-o':item.facturar,'fa-square-o':!item.facturar}"  style="font-size:20px;line-height:20px;color:#ccc;"></i>
+		            		<select v-if="isTimeLevel(5)" v-model="item.tipo_facturacion" @change="setTipo(item)" class="form-control input-sm">
+		            			<option v-for="t in tipos" :value="t.value">{{ t.label }}</option>
+		            		</select>
+		            		<span v-else>{{ tiposLabel[item.tipo_facturacion] || '—' }}</span>
 		            	</td>
-		            	<td class="text-center" v-if="isTimeLevel(1) || authUser.id == item.user_id">
+		            	<td class="text-center" v-if="isTimeLevel(5) || authUser.id == item.user_id">
 		            		<button-type type="edit-list" @click="onAction('edit', item, index)"/>
 		            		<button-type type="remove-list" @click="onAction('remove', item, index)"/>
 		            	</td>
@@ -154,6 +154,16 @@
 				</div>			  		
 		  	</div>
 		  	<div class="row">
+				<div class="form-group col-sm-12" :class="{'has-error': errors.has('tipo_facturacion')}">
+					<label for="tipo_facturacion">Tipo de hora <span class="text-red">*</span></label>
+					<select name="tipo_facturacion" v-model="selectedItem.tipo_facturacion" class="form-control">
+						<option :value="null" disabled>Seleccione el tipo…</option>
+						<option v-for="t in tipos" :value="t.value">{{ t.label }}</option>
+					</select>
+					<span class="help-block" v-show="errors.has('tipo_facturacion')">{{ errors.first('tipo_facturacion') }}</span>
+				</div>
+		  	</div>
+		  	<div class="row">
 				<div class="form-group col-sm-12" :class="{'has-error': errors.has('descripcion')}">
 					<label for="descripcion">Descripcion</label>
 					<textarea v-model="selectedItem.descripcion" class="form-control"></textarea>
@@ -205,6 +215,16 @@ export default {
 		firstFilter: false,
 		selectedItem: null,
 		es: es,
+		tipos: [
+			{ value: 'abono', label: 'Facturable por abono/presupuesto' },
+			{ value: 'por_hora', label: 'Facturable por hora' },
+			{ value: 'no_facturable', label: 'No facturable' }
+		],
+		tiposLabel: {
+			abono: 'Abono/Presup.',
+			por_hora: 'Por hora',
+			no_facturable: 'No facturable'
+		},
 		list: {
 			pagination: {},
 			data: {
@@ -303,6 +323,7 @@ export default {
     	Api.post(this.uri.concat('filtrar'),this.filtros).then((result) => {
     		this.list.data.data.length = 0;
     		this.list.data = result.data;
+    		(this.list.data.data || []).forEach(it => { it._tipo_prev = it.tipo_facturacion; });
 
     		this.list.loading = false;
     	}, errors => {
@@ -349,6 +370,9 @@ export default {
 			}
 			if (!this.selectedItem.referencia) {
 				this.addError('referencia', 'Campo requerido','server');
+			}
+			if (!this.selectedItem.tipo_facturacion) {
+				this.addError('tipo_facturacion', 'Indique el tipo de hora','server');
 			}
 
 			this.$validator.validateAll().then((result) => {
@@ -420,6 +444,7 @@ export default {
 	      	gestion: null,
 	      	referenciadb: null,
 	      	referencia: 'Temas Varios',
+	      	tipo_facturacion: null,
 	      	minutos: 15,
 	      	hora_inicio: item.inicio ? moment(item.inicio).format('HH:mm') : null,
 	      	hora_fin: item.fin ? moment(item.fin).format('HH:mm') : null
@@ -498,15 +523,16 @@ export default {
     	this.filtros.estado = 'pendiente';
     	this.doFilter();
     },
-    facturar(item) {
-    	item.facturar = !item.facturar;
-    	Api.post(this.uri.concat('facturar'),item).then(resp => {
-    		//item.facturar = !item.facturar; 
+    setTipo(item) {
+    	let anterior = item._tipo_prev || null;
+    	Api.post(this.uri.concat('facturar'),{id: item.id, tipo_facturacion: item.tipo_facturacion}).then(resp => {
+    		item._tipo_prev = item.tipo_facturacion;
+    		this.$store.dispatch('showSuccessNotification', resp.data.message);
     	},error => {
     		console.debug(error);
-    		item.facturar = !item.facturar; 
+    		if (anterior) item.tipo_facturacion = anterior;
     	});
-    }      
+    }
   }
 }
 </script>

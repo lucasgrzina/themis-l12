@@ -22,8 +22,8 @@
               <option :value="null">Todos los usuarios</option>
               <optgroup label="Time">
                 <option :value="'todos'">Todos los niveles</option>
-                <option :value="1">Nivel 1</option>
-                <option :value="2">Nivel 2</option>
+                <option :value="1">Gerente de Area</option>
+                <option :value="2">Abogado</option>
                 <option :value="5">Administrador</option>
                 </optgroup>              
             </select>

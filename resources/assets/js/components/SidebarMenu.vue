@@ -511,8 +511,9 @@ export default {
       return this.isTimeLevel(5) || this.isTimeLevel(1) || this.isTimeLevel(2)
     },   
     canViewTimeHoras () {
-      return this.isTimeLevel(5) || this.isTimeLevel(1)
-    },          
+      // Todos los niveles de Time cargan/ven sus horas (y las del resto).
+      return this.isTimeLevel(5) || this.isTimeLevel(1) || this.isTimeLevel(2)
+    },
   }    
 };
 </script>

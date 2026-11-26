@@ -35,7 +35,7 @@ class InformeTimeAnalisis implements FromArray, WithHeadings, WithColumnFormatti
     public function headings(): array
     {
         return ['Fecha', 'Abogado', 'Cliente', 'Gestión', 'Referencia', 'Descripción',
-                'Horas', 'Horas (hh:mm)', 'Facturable', 'Estado'];
+                'Horas', 'Horas (hh:mm)', 'Facturable', 'Tipo', 'Estado'];
     }
 
     public function array(): array
@@ -53,6 +53,7 @@ class InformeTimeAnalisis implements FromArray, WithHeadings, WithColumnFormatti
                 round($min / 60, 2),
                 sprintf('%d:%02d', intdiv($min, 60), $min % 60),
                 $r->facturar ? 'Sí' : 'No',
+                \App\Models\TimeHora::$tiposFacturacion[$r->tipo_facturacion] ?? '',
                 $r->estado === 'pendiente' ? 'Pendiente' : 'Confirmada',
             ];
         }
