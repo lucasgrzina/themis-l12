@@ -33922,34 +33922,7 @@ var render = function render() {
       staticClass: "label bg-yellow"
     }, [_vm._v("Sin vincular")]) : _vm._e()]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.gestion ? item.gestion.nombre : ""))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.referencia))]), _vm._v(" "), _c("td", {
       staticClass: "text-center"
-    }, [_vm.isTimeLevel(5) ? _c("select", {
-      directives: [{
-        name: "model",
-        rawName: "v-model",
-        value: item.tipo_facturacion,
-        expression: "item.tipo_facturacion"
-      }],
-      staticClass: "form-control input-sm",
-      on: {
-        change: [function ($event) {
-          var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
-            return o.selected;
-          }).map(function (o) {
-            var val = "_value" in o ? o._value : o.value;
-            return val;
-          });
-          _vm.$set(item, "tipo_facturacion", $event.target.multiple ? $$selectedVal : $$selectedVal[0]);
-        }, function ($event) {
-          return _vm.setTipo(item);
-        }]
-      }
-    }, _vm._l(_vm.tipos, function (t) {
-      return _c("option", {
-        domProps: {
-          value: t.value
-        }
-      }, [_vm._v(_vm._s(t.label))]);
-    }), 0) : _c("span", [_vm._v(_vm._s(_vm.tiposLabel[item.tipo_facturacion] || "—"))])]), _vm._v(" "), _vm.isTimeLevel(5) || _vm.authUser.id == item.user_id ? _c("td", {
+    }, [_c("span", [_vm._v(_vm._s(_vm.tiposLabel[item.tipo_facturacion] || "—"))])]), _vm._v(" "), _vm.isTimeLevel(5) || _vm.authUser.id == item.user_id ? _c("td", {
       staticClass: "text-center"
     }, [_c("button-type", {
       attrs: {

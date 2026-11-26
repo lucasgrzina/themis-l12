@@ -44,10 +44,7 @@
 		            	<td>{{ item.gestion ? item.gestion.nombre : '' }}</td>
 		            	<td>{{ item.referencia }}</td>
 		            	<td class="text-center">
-		            		<select v-if="isTimeLevel(5)" v-model="item.tipo_facturacion" @change="setTipo(item)" class="form-control input-sm">
-		            			<option v-for="t in tipos" :value="t.value">{{ t.label }}</option>
-		            		</select>
-		            		<span v-else>{{ tiposLabel[item.tipo_facturacion] || '—' }}</span>
+		            		<span>{{ tiposLabel[item.tipo_facturacion] || '—' }}</span>
 		            	</td>
 		            	<td class="text-center" v-if="isTimeLevel(5) || authUser.id == item.user_id">
 		            		<button-type type="edit-list" @click="onAction('edit', item, index)"/>
