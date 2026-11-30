@@ -5,6 +5,10 @@ Route::post('authenticate', 'AuthenticateController@authenticate');
 Route::post('authenticate/refresh', 'AuthenticateController@refresh');
 Route::post('forgot-password', 'ForgotPasswordAPIController@forgot');
 
+// Webhook de WhatsApp Cloud API (sin jwt.auth: Meta no envia token).
+Route::get('webhooks/whatsapp', 'WebhookWhatsappController@verify');
+Route::post('webhooks/whatsapp', 'WebhookWhatsappController@handle');
+
 Route::get('general-data','GeneralDataAPIController@index');
 Route::post('general-datas',function() {
     return response()->json([]);
@@ -13,6 +17,14 @@ Route::post('general-datas',function() {
 
 Route::group(['middleware' => ['jwt.auth']], function()
 {
+    // Autorizacion de canales privados de broadcasting (Reverb). Se registra ACA, en el mismo
+    // pipeline que el resto de la API (api + jwt.auth, SIN CSRF y con respuestas JSON), porque el
+    // endpoint que arma withBroadcasting queda sujeto a CSRF/sesion web y devuelve 419/HTML al SPA.
+    // Al registrarse antes que withBroadcasting, esta ruta gana el match de api/broadcasting/auth.
+    Route::post('broadcasting/auth', function (\Illuminate\Http\Request $request) {
+        return \Illuminate\Support\Facades\Broadcast::auth($request);
+    });
+
     Route::group(['prefix' => 'combos'],function() {
         Route::get('usuarios','CombosAPIController@usuarios');
         Route::get('roles','CombosAPIController@roles');
@@ -56,6 +68,20 @@ Route::group(['middleware' => ['jwt.auth']], function()
     Route::put('avisos-clientes/descartar/{id}', 'AvisoClienteAPIController@descartar');
     Route::put('avisos-clientes/posponer/{id}', 'AvisoClienteAPIController@posponer');
     //Route::resource('avisos-clientes', 'AvisoClienteAPIController');
+
+    // WhatsApp: bandeja (recepcionistas) + solapa del cliente. Lectura (Fase 1).
+    Route::get('whatsapp/no-leidos', 'WhatsappAPIController@noLeidos');
+    Route::get('whatsapp/conversaciones', 'WhatsappAPIController@conversaciones');
+    Route::get('whatsapp/conversaciones/{id}/mensajes', 'WhatsappAPIController@mensajes');
+    Route::put('whatsapp/conversaciones/{id}/leido', 'WhatsappAPIController@marcarLeido');
+    Route::get('whatsapp/cliente/{clienteId}', 'WhatsappAPIController@porCliente');
+
+    // WhatsApp: envio (ventana 24h) + guardar adjunto en Docs (Fase 2). Requiere permiso de escritura.
+    Route::group(['middleware' => 'can:whatsapp:U'], function () {
+        Route::post('whatsapp/conversaciones/{id}/enviar', 'WhatsappAPIController@enviar');
+        Route::post('whatsapp/conversaciones/{id}/enviar-media', 'WhatsappAPIController@enviarMedia');
+        Route::post('whatsapp/mensajes/{id}/guardar-doc', 'WhatsappAPIController@guardarEnDocs');
+    });
 
     Route::get('dashboard', 'DashboardAPIController@index');
     Route::get('user', 'UserController@user');
@@ -259,6 +285,8 @@ Route::group(['middleware' => ['jwt.auth']], function()
         Route::post('pensiones','InformesAPIController@pensiones');  
         Route::post('tramites-historicos','InformesAPIController@tramitesHistoricos');
         Route::post('tramites-historicos/{id}/destruir','InformesAPIController@destruirCarpeta');
+        Route::get('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@show');
+        Route::put('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@update');
         Route::post('requerimientos-empresas','InformesAPIController@requerimientosEmpresas');      
         Route::post('ucadep','InformesAPIController@ucadep');      
     });

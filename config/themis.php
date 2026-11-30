@@ -17,11 +17,11 @@ return [
             explode(',', (string) env('ARCHIVADO_ESTADOS', '515,516'))
         ))),
 
-        // Antiguedad minima (en anios) de fecha_inicio para archivar automaticamente.
+        // [SEMILLA] Antiguedad minima (en anios) de fecha_inicio para archivar automaticamente.
         // 2 anios reproduce aprox. el corte "inicio hasta 31/12/2024".
         'antiguedad_anios' => (int) env('ARCHIVADO_ANTIGUEDAD_ANIOS', 2),
 
-        // Usuario del sistema que queda registrado como quien archivo (null = sin usuario).
+        // [SEMILLA] Usuario del sistema que queda registrado como quien archivo (null = sin usuario).
         'usuario_sistema_id' => env('ARCHIVADO_USUARIO_SISTEMA_ID') !== null
             ? (int) env('ARCHIVADO_USUARIO_SISTEMA_ID')
             : null,
@@ -32,7 +32,7 @@ return [
         // Carpeta (relativa a storage/app) donde se guarda el informe.
         'informe_dir' => env('ARCHIVADO_INFORME_DIR', 'informes/archivado'),
 
-        // Emails a los que enviar el informe (coma-separados); vacio = no enviar.
+        // [SEMILLA] Emails (coma-separados): se convierten en usuarios a avisar si coinciden con un usuario.
         'informe_emails' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env('ARCHIVADO_INFORME_EMAILS', ''))
@@ -69,6 +69,22 @@ return [
     'teams' => [
         'enabled'     => (bool) env('TEAMS_ENABLED', false),
         'webhook_url' => env('TEAMS_WEBHOOK_URL'),
+    ],
+
+    // WhatsApp Cloud API (Coexistence). Las credenciales son secretos: viven en .env, no en el repo.
+    'whatsapp' => [
+        'enabled'         => (bool) env('WHATSAPP_ENABLED', false),
+        // Datos de la WABA / numero (un unico numero para todo el estudio).
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'waba_id'         => env('WHATSAPP_WABA_ID'),
+        'app_id'          => env('WHATSAPP_APP_ID'),        // id de la app de Meta (para registrar el webhook)
+        'token'           => env('WHATSAPP_TOKEN'),       // token de system user (permanente) o temporal
+        'api_version'     => env('WHATSAPP_API_VERSION', 'v21.0'),
+        // Verificacion del webhook (lo elige uno; debe coincidir con lo cargado en Meta).
+        'verify_token'    => env('WHATSAPP_VERIFY_TOKEN'),
+        'app_secret'      => env('WHATSAPP_APP_SECRET'),  // para validar la firma X-Hub-Signature-256
+        // Modo sandbox: numero de prueba de Meta (solo templates a destinatarios verificados).
+        'sandbox'         => (bool) env('WHATSAPP_SANDBOX', true),
     ],
 
 ];

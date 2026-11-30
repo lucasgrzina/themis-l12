@@ -157,6 +157,7 @@ export default {
 		}
 		if (this.amModal.accionControlada && this.amModal.accionControlada.nombre_permiso === 'tramites') {
 			acciones.push({oper: 'DC', name: 'Destruir carpeta'});
+			acciones.push({oper: 'CA', name: 'Configurar archivado'});
 		}
 		// Usuarios: operacion extra NT (Nivel en Time) ademas del CRUD.
 		// Habilita el combo "Time: Nivel" en el alta/modificacion de usuarios.

@@ -1,9 +1,12 @@
 <template>
 <div>
-	<div class="box box-primary box-solid themis-modal">
+	<config-archivado v-if="area.id > 0" v-model="showConfig" :area-id="area.id" :area-nombre="areaTitulo"></config-archivado>
+		<div class="box box-primary box-solid themis-modal">
         <div class="box-header with-border modal-header">
           <h3 class="box-title">Filtros</h3>
           <div class="box-tools pull-right">
+            <button type="button" v-can="['tramites:CA']" class="btn btn-box-tool" title="Configuración de archivado" @click="showConfig = true"><i class="fa fa-cog"></i>
+            </button>
             <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i>
             </button>
           </div>
@@ -69,14 +72,14 @@
 	            <tbody>
 		        	<tr>
 						<template v-if="area.id === 1">
-							<th>Expediente</th>		
+							<th class="sortable" @click="ordenarPor('expediente')">Expediente <i class="fa" :class="iconoOrden('expediente')"></i></th>		
 						</template>
-						<th>Cliente</th>
+						<th class="sortable" @click="ordenarPor('cliente')">Cliente <i class="fa" :class="iconoOrden('cliente')"></i></th>
 						<th>Fecha</th>
 						<th>Empresa Ref.</th>
 						<th>Abogados Resp.</th>
 						<th>Tipo Tramite</th>
-						<th>Fecha Archivo</th>
+						<th class="sortable" @click="ordenarPor('fecha_archivo')">Fecha Archivo <i class="fa" :class="iconoOrden('fecha_archivo')"></i></th>
 						<th>Usuario Archivo</th>
 						<th class="text-center">Carpeta destruida</th>
 		            </tr>
@@ -138,16 +141,19 @@ import config from '../../../../config'
 import Api from '../../../../api'
 import vSelect from "vue-select"
 import pagination from 'laravel-vue-pagination'
+import ConfigArchivado from './ConfigArchivado.vue'
 
 export default {
 	name: 'InfExpJud',
 	components: {
 		datepicker,
 		vSelect,
-		pagination
+		pagination,
+		ConfigArchivado
 	},
 	data() {
 		return {
+			showConfig: false,
 			canFilter: false,
 			firstFilter: false,
 			info: {
@@ -165,6 +171,8 @@ export default {
 				responsable_area: false,
 				responsable_id: 0,
 				solo_no_destruidas: false,
+				sort_by: 'fecha_archivo',
+				sort_dir: 'desc',
 				page: 1
 			},
 			list: {
@@ -201,6 +209,10 @@ export default {
 
 			}
 			return _area;
+		},
+		areaTitulo: function() {
+			let n = String(this.area.nombre || '');
+			return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
 		},
 		...mapGetters([
 			'isResponsableArea'
@@ -242,6 +254,26 @@ export default {
 	      		this.list.loading = false;
 	      	});
 
+		},
+		// Click en el encabezado: misma columna alterna asc/desc; otra columna arranca asc
+		// (fecha de archivo arranca desc, que es lo mas util para esa columna).
+		ordenarPor(col) {
+			if (this.filtros.sort_by === col) {
+				this.filtros.sort_dir = this.filtros.sort_dir === 'asc' ? 'desc' : 'asc';
+			} else {
+				this.filtros.sort_by = col;
+				this.filtros.sort_dir = col === 'fecha_archivo' ? 'desc' : 'asc';
+			}
+			if (this.firstFilter && this.canFilter) {
+				this.filtros.page = 1;
+				this.getData();
+			}
+		},
+		iconoOrden(col) {
+			if (this.filtros.sort_by !== col) {
+				return 'fa-sort text-muted';
+			}
+			return this.filtros.sort_dir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc';
 		},
 		changePage(page) {
 			this.filtros.page = page;
@@ -313,6 +345,14 @@ export default {
 <style scoped>
 	.form-group{
 		vertical-align:top;
+	}
+	th.sortable {
+		cursor: pointer;
+		white-space: nowrap;
+		user-select: none;
+	}
+	th.sortable:hover {
+		background: #f4f6f9;
 	}
 	.pagination {
 		margin-top: 0;

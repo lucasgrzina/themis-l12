@@ -3108,6 +3108,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _SolapaAvisos__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./SolapaAvisos */ "./resources/assets/js/components/views/Clientes/includes/SolapaAvisos.vue");
 /* harmony import */ var _SolapaRequerimientos__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./SolapaRequerimientos */ "./resources/assets/js/components/views/Clientes/includes/SolapaRequerimientos.vue");
 /* harmony import */ var _SolapaTramites__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./SolapaTramites */ "./resources/assets/js/components/views/Clientes/includes/SolapaTramites.vue");
+/* harmony import */ var _SolapaWhatsapp__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./SolapaWhatsapp */ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue");
+
 
 
 
@@ -3130,7 +3132,8 @@ __webpack_require__.r(__webpack_exports__);
     SolapaObservaciones: _SolapaObservaciones__WEBPACK_IMPORTED_MODULE_5__["default"],
     SolapaAvisos: _SolapaAvisos__WEBPACK_IMPORTED_MODULE_6__["default"],
     SolapaRequerimientos: _SolapaRequerimientos__WEBPACK_IMPORTED_MODULE_7__["default"],
-    SolapaTramites: _SolapaTramites__WEBPACK_IMPORTED_MODULE_8__["default"]
+    SolapaTramites: _SolapaTramites__WEBPACK_IMPORTED_MODULE_8__["default"],
+    SolapaWhatsapp: _SolapaWhatsapp__WEBPACK_IMPORTED_MODULE_9__["default"]
   },
   props: {
     selectedItem: {
@@ -5728,6 +5731,153 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
       if (newVal && this.firstLoad) {
         this.getList();
       }
+    }
+  }
+});
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js":
+/*!***************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js ***!
+  \***************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../api */ "./resources/assets/js/api/index.js");
+/* harmony import */ var _mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../../mixins/whatsappHilo */ "./resources/assets/js/mixins/whatsappHilo.js");
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'SolapaWhatsapp',
+  mixins: [_mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__["default"]],
+  props: {
+    clienteId: {
+      type: [Number, String],
+      required: true
+    },
+    active: {
+      type: Boolean,
+      "default": false
+    }
+  },
+  data: function data() {
+    return {
+      contacto: null,
+      mensajes: [],
+      cargando: false,
+      texto: '',
+      adjunto: null,
+      enviando: false,
+      _cargado: false,
+      _canal: null
+    };
+  },
+  computed: {
+    tipoAdjunto: function tipoAdjunto() {
+      if (!this.adjunto) return 'document';
+      var t = this.adjunto.type || '';
+      if (t.indexOf('image/') === 0) return 'image';
+      if (t.indexOf('audio/') === 0) return 'audio';
+      if (t.indexOf('video/') === 0) return 'video';
+      return 'document';
+    }
+  },
+  mounted: function mounted() {
+    if (this.active) this.cargar();
+    this.suscribir();
+  },
+  beforeDestroy: function beforeDestroy() {
+    if (window.Echo && this._canal) {
+      window.Echo.leave('whatsapp.cliente.' + this.clienteId);
+    }
+  },
+  watch: {
+    active: function active(val) {
+      if (val && !this._cargado) this.cargar();
+    }
+  },
+  methods: {
+    cargar: function cargar() {
+      var _this = this;
+      this.cargando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].get('whatsapp/cliente/' + this.clienteId).then(function (resp) {
+        var d = resp.data || {};
+        _this.contacto = d.contacto || null;
+        var pag = d.mensajes || {};
+        _this.mensajes = (pag.data || []).slice().reverse();
+        _this.cargando = false;
+        _this._cargado = true;
+        _this.$nextTick(_this.scrollAbajo);
+      })["catch"](function () {
+        _this.cargando = false;
+      });
+    },
+    elegirAdjunto: function elegirAdjunto(ev) {
+      var f = ev.target.files && ev.target.files[0];
+      this.adjunto = f || null;
+    },
+    quitarAdjunto: function quitarAdjunto() {
+      this.adjunto = null;
+      if (this.$refs.file) this.$refs.file.value = '';
+    },
+    enviar: function enviar() {
+      var _this2 = this;
+      if (this.enviando || !this.contacto) return;
+      var texto = this.texto.trim();
+      if (!texto && !this.adjunto) return;
+      this.enviando = true;
+      var req;
+      if (this.adjunto) {
+        var fd = new FormData();
+        fd.append('archivo', this.adjunto);
+        if (texto) fd.append('caption', texto);
+        req = _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.contacto.id + '/enviar-media', fd);
+      } else {
+        req = _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.contacto.id + '/enviar', {
+          texto: texto
+        });
+      }
+      req.then(function (result) {
+        var m = result.data && result.data.data || null;
+        if (m && !_this2.mensajes.some(function (x) {
+          return x.id === m.id;
+        })) {
+          _this2.mensajes.push(m);
+          _this2.$nextTick(_this2.scrollAbajo);
+        }
+        _this2.texto = '';
+        _this2.quitarAdjunto();
+        _this2.enviando = false;
+      })["catch"](function (e) {
+        _this2.enviando = false;
+        var msg = e.response && e.response.data && e.response.data.message || 'No se pudo enviar el mensaje.';
+        _this2.mostrarError(msg);
+      });
+    },
+    verImagen: function verImagen(m) {
+      if (m.media_url) window.open(m.media_url, '_blank');
+    },
+    suscribir: function suscribir() {
+      var _this3 = this;
+      if (!window.Echo) return;
+      this._canal = window.Echo["private"]('whatsapp.cliente.' + this.clienteId);
+      this._canal.listen('.wa.mensaje', function (e) {
+        if (!_this3.mensajes.some(function (m) {
+          return m.id === e.id;
+        })) {
+          _this3.mensajes.push(e);
+          _this3.$nextTick(_this3.scrollAbajo);
+        }
+      });
+    },
+    scrollAbajo: function scrollAbajo() {
+      var el = this.$refs.hilo;
+      if (el) el.scrollTop = el.scrollHeight;
     }
   }
 });
@@ -8938,6 +9088,190 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
 
 /***/ }),
 
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js":
+/*!**************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js ***!
+  \**************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! vue-strap */ "./node_modules/vue-strap/dist/vue-strap.js");
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(vue_strap__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../../api */ "./resources/assets/js/api/index.js");
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'ConfigArchivado',
+  components: {
+    modal: vue_strap__WEBPACK_IMPORTED_MODULE_0__.modal
+  },
+  props: {
+    value: {
+      type: Boolean,
+      "default": false
+    },
+    areaId: {
+      type: Number,
+      required: true
+    },
+    areaNombre: {
+      type: String,
+      "default": ''
+    }
+  },
+  data: function data() {
+    return {
+      cargando: false,
+      guardando: false,
+      errorCarga: '',
+      error: '',
+      ok: '',
+      teamsHabilitado: true,
+      info: {
+        estados: [],
+        usuarios: []
+      },
+      form: this.formVacio(),
+      nuevoUsuarioId: null
+    };
+  },
+  computed: {
+    show: {
+      get: function get() {
+        return this.value;
+      },
+      set: function set(v) {
+        this.$emit('input', v);
+      }
+    },
+    // Usuarios activos que todavía no están en la lista de avisos.
+    usuariosDisponibles: function usuariosDisponibles() {
+      var usados = this.form.usuarios.map(function (u) {
+        return u.user_id;
+      });
+      return this.info.usuarios.filter(function (u) {
+        return usados.indexOf(u.id) === -1;
+      });
+    }
+  },
+  watch: {
+    value: function value(abierto) {
+      if (abierto) {
+        this.cargar();
+      }
+    }
+  },
+  methods: {
+    formVacio: function formVacio() {
+      return {
+        activo: false,
+        antiguedad_anios: 2,
+        estados: [],
+        usuario_sistema_id: null,
+        usuarios: []
+      };
+    },
+    mensaje: function mensaje(e, defecto) {
+      return e && e.response && e.response.data && e.response.data.message ? e.response.data.message : defecto;
+    },
+    aplicar: function aplicar(data) {
+      this.info.estados = data.combos.estados;
+      this.info.usuarios = data.combos.usuarios;
+      this.teamsHabilitado = data.teams_habilitado;
+      var c = data.config;
+      this.form = {
+        activo: c.activo,
+        antiguedad_anios: c.antiguedad_anios,
+        estados: c.estados.slice(),
+        usuario_sistema_id: c.usuario_sistema_id,
+        usuarios: c.usuarios.map(function (u) {
+          return Object.assign({}, u);
+        })
+      };
+    },
+    cargar: function cargar() {
+      var _this = this;
+      this.cargando = true;
+      this.errorCarga = '';
+      this.error = '';
+      this.ok = '';
+      this.nuevoUsuarioId = null;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].get('informes/archivado-config/' + this.areaId).then(function (resp) {
+        _this.aplicar(resp.data);
+        _this.cargando = false;
+      }, function (e) {
+        _this.errorCarga = _this.mensaje(e, 'No se pudo cargar la configuración.');
+        _this.cargando = false;
+      });
+    },
+    agregarUsuario: function agregarUsuario() {
+      var _this2 = this;
+      var u = this.info.usuarios.find(function (x) {
+        return x.id === _this2.nuevoUsuarioId;
+      });
+      if (!u) {
+        return;
+      }
+      this.form.usuarios.push({
+        user_id: u.id,
+        name: u.name,
+        email: u.email,
+        activo: true,
+        notificar_email: true,
+        notificar_teams: false
+      });
+      this.nuevoUsuarioId = null;
+    },
+    quitarUsuario: function quitarUsuario(idx) {
+      this.form.usuarios.splice(idx, 1);
+    },
+    guardar: function guardar() {
+      var _this3 = this;
+      this.error = '';
+      this.ok = '';
+      var anios = parseInt(this.form.antiguedad_anios, 10);
+      if (!anios || anios < 1 || anios > 50) {
+        this.error = 'La antigüedad debe ser un número de años entre 1 y 50.';
+        return;
+      }
+      if (this.form.activo && this.form.estados.length === 0) {
+        this.error = 'Para activar el archivado automático seleccione al menos un estado.';
+        return;
+      }
+      this.guardando = true;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].request('PUT', 'informes/archivado-config/' + this.areaId, {
+        activo: this.form.activo,
+        antiguedad_anios: anios,
+        estados: this.form.estados,
+        usuario_sistema_id: this.form.usuario_sistema_id,
+        usuarios: this.form.usuarios.map(function (u) {
+          return {
+            user_id: u.user_id,
+            notificar_email: !!u.notificar_email,
+            notificar_teams: !!u.notificar_teams
+          };
+        })
+      }).then(function (resp) {
+        _this3.aplicar(resp.data.data);
+        _this3.ok = 'Configuración guardada.';
+        _this3.guardando = false;
+      }, function (e) {
+        _this3.error = _this3.mensaje(e, 'No se pudo guardar la configuración.');
+        _this3.guardando = false;
+      });
+    },
+    cerrar: function cerrar() {
+      this.show = false;
+    }
+  }
+});
+
+/***/ }),
+
 /***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=script&lang=js":
 /*!******************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=script&lang=js ***!
@@ -8951,7 +9285,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var moment__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! moment */ "./node_modules/moment/moment.js");
 /* harmony import */ var moment__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(moment__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var vuex__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! vuex */ "./node_modules/vuex/dist/vuex.esm.js");
+/* harmony import */ var vuex__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! vuex */ "./node_modules/vuex/dist/vuex.esm.js");
 /* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! vue-strap */ "./node_modules/vue-strap/dist/vue-strap.js");
 /* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(vue_strap__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../../../config */ "./resources/assets/js/config/index.js");
@@ -8960,6 +9294,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var vue_select__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(vue_select__WEBPACK_IMPORTED_MODULE_4__);
 /* harmony import */ var laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! laravel-vue-pagination */ "./node_modules/laravel-vue-pagination/dist/laravel-vue-pagination.common.js");
 /* harmony import */ var laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5__);
+/* harmony import */ var _ConfigArchivado_vue__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./ConfigArchivado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
@@ -8974,15 +9309,18 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
 
 
 
+
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   name: 'InfExpJud',
   components: {
     datepicker: vue_strap__WEBPACK_IMPORTED_MODULE_1__.datepicker,
     vSelect: (vue_select__WEBPACK_IMPORTED_MODULE_4___default()),
-    pagination: (laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5___default())
+    pagination: (laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5___default()),
+    ConfigArchivado: _ConfigArchivado_vue__WEBPACK_IMPORTED_MODULE_6__["default"]
   },
   data: function data() {
     return {
+      showConfig: false,
       canFilter: false,
       firstFilter: false,
       info: {
@@ -9000,6 +9338,8 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
         responsable_area: false,
         responsable_id: 0,
         solo_no_destruidas: false,
+        sort_by: 'fecha_archivo',
+        sort_dir: 'desc',
         page: 1
       },
       list: {
@@ -9035,8 +9375,12 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
           break;
       }
       return _area;
+    },
+    areaTitulo: function areaTitulo() {
+      var n = String(this.area.nombre || '');
+      return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
     }
-  }, (0,vuex__WEBPACK_IMPORTED_MODULE_6__.mapGetters)(['isResponsableArea'])), (0,vuex__WEBPACK_IMPORTED_MODULE_6__.mapState)(['authUser'])),
+  }, (0,vuex__WEBPACK_IMPORTED_MODULE_7__.mapGetters)(['isResponsableArea'])), (0,vuex__WEBPACK_IMPORTED_MODULE_7__.mapState)(['authUser'])),
   mounted: function mounted() {
     var _this = this;
     this.apiUrl = _config__WEBPACK_IMPORTED_MODULE_2__["default"].serverURI.concat('informes').concat(this.uri);
@@ -9071,6 +9415,26 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
       }, function (errors) {
         _this2.list.loading = false;
       });
+    },
+    // Click en el encabezado: misma columna alterna asc/desc; otra columna arranca asc
+    // (fecha de archivo arranca desc, que es lo mas util para esa columna).
+    ordenarPor: function ordenarPor(col) {
+      if (this.filtros.sort_by === col) {
+        this.filtros.sort_dir = this.filtros.sort_dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        this.filtros.sort_by = col;
+        this.filtros.sort_dir = col === 'fecha_archivo' ? 'desc' : 'asc';
+      }
+      if (this.firstFilter && this.canFilter) {
+        this.filtros.page = 1;
+        this.getData();
+      }
+    },
+    iconoOrden: function iconoOrden(col) {
+      if (this.filtros.sort_by !== col) {
+        return 'fa-sort text-muted';
+      }
+      return this.filtros.sort_dir === 'asc' ? 'fa-sort-asc' : 'fa-sort-desc';
     },
     changePage: function changePage(page) {
       this.filtros.page = page;
@@ -10303,6 +10667,10 @@ __webpack_require__.r(__webpack_exports__);
         acciones.push({
           oper: 'DC',
           name: 'Destruir carpeta'
+        });
+        acciones.push({
+          oper: 'CA',
+          name: 'Configurar archivado'
         });
       }
       // Usuarios: operacion extra NT (Nivel en Time) ademas del CRUD.
@@ -15013,6 +15381,191 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js":
+/*!***********************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js ***!
+  \***********************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../api */ "./resources/assets/js/api/index.js");
+/* harmony import */ var _mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../mixins/whatsappHilo */ "./resources/assets/js/mixins/whatsappHilo.js");
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'WhatsappBandeja',
+  mixins: [_mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__["default"]],
+  data: function data() {
+    return {
+      conversaciones: [],
+      activa: null,
+      mensajes: [],
+      filtro: 'todas',
+      q: '',
+      cargando: false,
+      cargandoMsgs: false,
+      texto: '',
+      adjunto: null,
+      enviando: false,
+      _debounce: null,
+      _canal: null
+    };
+  },
+  computed: {
+    tipoAdjunto: function tipoAdjunto() {
+      if (!this.adjunto) return 'document';
+      var t = this.adjunto.type || '';
+      if (t.indexOf('image/') === 0) return 'image';
+      if (t.indexOf('audio/') === 0) return 'audio';
+      if (t.indexOf('video/') === 0) return 'video';
+      return 'document';
+    }
+  },
+  mounted: function mounted() {
+    this.cargarConversaciones();
+    this.suscribir();
+  },
+  beforeDestroy: function beforeDestroy() {
+    if (window.Echo && this._canal) {
+      window.Echo.leave('whatsapp');
+    }
+  },
+  methods: {
+    cargarConversaciones: function cargarConversaciones() {
+      var _this = this;
+      this.cargando = true;
+      var url = 'whatsapp/conversaciones?filtro=' + this.filtro + '&q=' + encodeURIComponent(this.q) + '&per_page=30';
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].get(url).then(function (resp) {
+        var pag = resp.data || {};
+        _this.conversaciones = pag.data || [];
+        _this.cargando = false;
+      })["catch"](function () {
+        _this.cargando = false;
+      });
+    },
+    abrir: function abrir(c) {
+      this.activa = c;
+      this.texto = '';
+      this.quitarAdjunto();
+      this.cargarMensajes(c.id);
+      if (c.no_leidos > 0) {
+        _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('PUT', 'whatsapp/conversaciones/' + c.id + '/leido');
+        c.no_leidos = 0;
+      }
+    },
+    cargarMensajes: function cargarMensajes(id) {
+      var _this2 = this;
+      this.cargandoMsgs = true;
+      this.mensajes = [];
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].get('whatsapp/conversaciones/' + id + '/mensajes?per_page=50').then(function (resp) {
+        var pag = resp.data || {};
+        // la API devuelve mas nuevos primero; los mostramos cronologicos
+        _this2.mensajes = (pag.data || []).slice().reverse();
+        _this2.cargandoMsgs = false;
+        _this2.$nextTick(_this2.scrollAbajo);
+      })["catch"](function () {
+        _this2.cargandoMsgs = false;
+      });
+    },
+    elegirAdjunto: function elegirAdjunto(ev) {
+      var f = ev.target.files && ev.target.files[0];
+      this.adjunto = f || null;
+    },
+    quitarAdjunto: function quitarAdjunto() {
+      this.adjunto = null;
+      if (this.$refs.file) this.$refs.file.value = '';
+    },
+    enviar: function enviar() {
+      var _this3 = this;
+      if (this.enviando || !this.activa) return;
+      var texto = this.texto.trim();
+      if (!texto && !this.adjunto) return;
+      this.enviando = true;
+      var req;
+      if (this.adjunto) {
+        var fd = new FormData();
+        fd.append('archivo', this.adjunto);
+        if (texto) fd.append('caption', texto);
+        req = _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/enviar-media', fd);
+      } else {
+        req = _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/enviar', {
+          texto: texto
+        });
+      }
+      req.then(function (result) {
+        var m = result.data && result.data.data || null;
+        if (m && !_this3.mensajes.some(function (x) {
+          return x.id === m.id;
+        })) {
+          _this3.mensajes.push(m);
+          _this3.$nextTick(_this3.scrollAbajo);
+        }
+        _this3.texto = '';
+        _this3.quitarAdjunto();
+        _this3.enviando = false;
+        _this3.cargarConversaciones();
+      })["catch"](function (e) {
+        _this3.enviando = false;
+        var msg = e.response && e.response.data && e.response.data.message || 'No se pudo enviar el mensaje.';
+        _this3.mostrarError(msg);
+      });
+    },
+    verImagen: function verImagen(m) {
+      if (m.media_url) window.open(m.media_url, '_blank');
+    },
+    suscribir: function suscribir() {
+      var _this4 = this;
+      if (!window.Echo) return;
+      this._canal = window.Echo["private"]('whatsapp');
+      this._canal.listen('.wa.mensaje', function (e) {
+        return _this4.onNuevo(e);
+      });
+    },
+    onNuevo: function onNuevo(e) {
+      // Si es de la conversacion abierta, lo agregamos al hilo.
+      if (this.activa && e.wa_contacto_id === this.activa.id) {
+        if (!this.mensajes.some(function (m) {
+          return m.id === e.id;
+        })) {
+          this.mensajes.push(e);
+          this.$nextTick(this.scrollAbajo);
+        }
+        if (e.direccion === 'in') {
+          _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('PUT', 'whatsapp/conversaciones/' + this.activa.id + '/leido');
+        }
+      }
+      // Refrescamos la lista para orden, preview y badges.
+      this.cargarConversaciones();
+    },
+    setFiltro: function setFiltro(f) {
+      this.filtro = f;
+      this.cargarConversaciones();
+    },
+    buscarDebounced: function buscarDebounced() {
+      clearTimeout(this._debounce);
+      this._debounce = setTimeout(this.cargarConversaciones, 350);
+    },
+    scrollAbajo: function scrollAbajo() {
+      var el = this.$refs.hilo;
+      if (el) el.scrollTop = el.scrollHeight;
+    },
+    titulo: function titulo(c) {
+      if (c.cliente && c.cliente.nombre_completo) return c.cliente.nombre_completo;
+      return c.profile_name || c.telefono || c.wa_id;
+    },
+    inicial: function inicial(c) {
+      var t = this.titulo(c) || '?';
+      return t.trim().charAt(0).toUpperCase();
+    }
+  }
+});
+
+/***/ }),
+
 /***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/404.vue?vue&type=template&id=c1ac4c1e":
 /*!***************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/404.vue?vue&type=template&id=c1ac4c1e ***!
@@ -15444,7 +15997,23 @@ var render = function render() {
     staticClass: "fa fa-user"
   }), _vm._v(" "), _c("span", {
     staticClass: "page"
-  }, [_vm._v("Clientes")])])]), _vm._v(" "), _c("li", {
+  }, [_vm._v("Clientes")])])]), _vm._v(" "), _c("router-link", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:R",
+      expression: "'whatsapp:R'"
+    }],
+    staticClass: "pageLink",
+    attrs: {
+      tag: "li",
+      to: "/whatsapp"
+    }
+  }, [_c("a", [_c("i", {
+    staticClass: "fa fa-whatsapp"
+  }), _vm._v(" "), _c("span", {
+    staticClass: "page"
+  }, [_vm._v("WhatsApp")])])]), _vm._v(" "), _c("li", {
     staticClass: "header"
   }, [_vm._v("ADMINISTRACION")]), _vm._v(" "), _c("li", {
     staticClass: "treeview"
@@ -19192,6 +19761,16 @@ var render = function render() {
     },
     on: {
       "clientes:back": _vm.back
+    }
+  }) : _vm._e()], 1), _vm._v(" "), _c("tab", {
+    attrs: {
+      header: "WhatsApp",
+      disabled: _vm.disabled
+    }
+  }, [_vm.selectedItem.id ? _c("solapa-whatsapp", {
+    attrs: {
+      clienteId: _vm.selectedItem.id,
+      active: _vm.tabActive == 5
     }
   }) : _vm._e()], 1)], 1)], 1) : _vm._e();
 };
@@ -25884,6 +26463,234 @@ render._withStripped = true;
 
 /***/ }),
 
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c":
+/*!**************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c ***!
+  \**************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "wa-solapa"
+  }, [_vm.cargando ? _c("div", {
+    staticClass: "text-center",
+    staticStyle: {
+      padding: "20px"
+    }
+  }, [_c("pulse-loader", {
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  })], 1) : !_vm.contacto ? _c("div", {
+    staticClass: "callout callout-default"
+  }, [_vm._m(0), _vm._v(" "), _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("\n      Este cliente todavía no tiene un número de WhatsApp vinculado o no registra mensajes.\n      Cuando escriba (o le escriban) desde el número cargado en sus teléfonos, el hilo aparece acá.\n    ")])]) : [_c("div", {
+    staticClass: "wa-solapa-header"
+  }, [_c("strong", [_c("i", {
+    staticClass: "fa fa-whatsapp text-green"
+  }), _vm._v(" " + _vm._s(_vm.contacto.profile_name || _vm.contacto.telefono))]), _vm._v(" "), _c("small", {
+    staticClass: "text-muted"
+  }, [_vm._v(_vm._s(_vm.contacto.telefono))]), _vm._v(" "), _vm.contacto.ventana_abierta ? _c("span", {
+    staticClass: "label label-success pull-right"
+  }, [_vm._v("Ventana 24h abierta")]) : _c("span", {
+    staticClass: "label label-default pull-right"
+  }, [_vm._v("Ventana cerrada")])]), _vm._v(" "), _c("div", {
+    ref: "hilo",
+    staticClass: "wa-solapa-hilo"
+  }, _vm._l(_vm.mensajes, function (m) {
+    return _c("div", {
+      key: m.id,
+      "class": ["wa-msg", _vm.claseMsg(m)]
+    }, [_c("div", {
+      staticClass: "wa-burbuja"
+    }, [_vm.esMediaMsg(m) ? [_vm.esImagen(m) && m.media_url ? _c("img", {
+      staticClass: "wa-media-img",
+      attrs: {
+        src: m.media_url
+      },
+      on: {
+        click: function click($event) {
+          return _vm.verImagen(m);
+        }
+      }
+    }) : m.tipo === "audio" && m.media_url ? _c("audio", {
+      staticClass: "wa-media-audio",
+      attrs: {
+        src: m.media_url,
+        controls: ""
+      }
+    }) : m.tipo === "video" && m.media_url ? _c("video", {
+      staticClass: "wa-media-video",
+      attrs: {
+        src: m.media_url,
+        controls: ""
+      }
+    }) : m.media_url ? _c("a", {
+      staticClass: "wa-media-doc",
+      attrs: {
+        href: m.media_url,
+        target: "_blank"
+      }
+    }, [_c("i", {
+      "class": _vm.iconoTipo(m.tipo)
+    }), _vm._v(" " + _vm._s(m.media_nombre || _vm.etiquetaTipo(m.tipo)) + "\n            ")]) : _c("span", {
+      staticClass: "wa-media text-muted"
+    }, [_c("i", {
+      "class": _vm.iconoTipo(m.tipo)
+    }), _vm._v(" " + _vm._s(_vm.etiquetaTipo(m.tipo)) + " (no disponible)")]), _vm._v(" "), m.cuerpo ? _c("span", {
+      staticClass: "wa-texto wa-caption"
+    }, [_vm._v(_vm._s(m.cuerpo))]) : _vm._e(), _vm._v(" "), _c("div", {
+      staticClass: "wa-doc-accion"
+    }, [m.documento_cliente_id ? _c("span", {
+      staticClass: "text-green"
+    }, [_c("i", {
+      staticClass: "fa fa-check-circle"
+    }), _vm._v(" En Docs")]) : _c("button", {
+      staticClass: "btn btn-xs btn-default",
+      attrs: {
+        disabled: m._guardando
+      },
+      on: {
+        click: function click($event) {
+          return _vm.guardarDoc(m);
+        }
+      }
+    }, [_c("i", {
+      staticClass: "fa fa-folder-open-o"
+    }), _vm._v(" " + _vm._s(m._guardando ? "Guardando..." : "Guardar en Docs") + "\n              ")])])] : _c("span", {
+      staticClass: "wa-texto"
+    }, [_vm._v(_vm._s(m.cuerpo))]), _vm._v(" "), _c("span", {
+      staticClass: "wa-msg-meta"
+    }, [_vm._v("\n            " + _vm._s(_vm.horaCorta(m.wa_timestamp || m.created_at)) + "\n            "), m.direccion !== "in" ? _c("i", {
+      "class": _vm.iconoEstado(m.estado)
+    }) : _vm._e()])], 2)]);
+  }), 0), _vm._v(" "), _c("div", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticClass: "wa-solapa-compositor"
+  }, [_vm.waError ? _c("div", {
+    staticClass: "wa-error"
+  }, [_c("i", {
+    staticClass: "fa fa-exclamation-circle"
+  }), _vm._v(" " + _vm._s(_vm.waError) + "\n        "), _c("a", {
+    staticClass: "wa-error-x",
+    attrs: {
+      href: "javascript:void(0)"
+    },
+    on: {
+      click: function click($event) {
+        _vm.waError = null;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-times"
+  })])]) : _vm._e(), _vm._v(" "), _vm.contacto.ventana_abierta ? [_vm.adjunto ? _c("div", {
+    staticClass: "wa-adjunto-chip"
+  }, [_c("i", {
+    "class": _vm.iconoTipo(_vm.tipoAdjunto)
+  }), _vm._v(" "), _c("span", {
+    staticClass: "wa-adjunto-nombre"
+  }, [_vm._v(_vm._s(_vm.adjunto.name))]), _vm._v(" "), _c("a", {
+    staticClass: "wa-adjunto-x",
+    attrs: {
+      href: "javascript:void(0)",
+      title: "Quitar adjunto"
+    },
+    on: {
+      click: _vm.quitarAdjunto
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-times"
+  })])]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticClass: "wa-input-row"
+  }, [_c("label", {
+    staticClass: "btn btn-default btn-sm wa-attach",
+    attrs: {
+      title: "Adjuntar archivo"
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-paperclip"
+  }), _vm._v(" "), _c("input", {
+    ref: "file",
+    staticStyle: {
+      display: "none"
+    },
+    attrs: {
+      type: "file"
+    },
+    on: {
+      change: _vm.elegirAdjunto
+    }
+  })]), _vm._v(" "), _c("textarea", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.texto,
+      expression: "texto"
+    }],
+    staticClass: "form-control input-sm wa-textarea",
+    attrs: {
+      rows: "1",
+      placeholder: _vm.adjunto ? "Agregá un comentario (opcional)..." : "Escribí un mensaje...",
+      disabled: _vm.enviando
+    },
+    domProps: {
+      value: _vm.texto
+    },
+    on: {
+      keydown: function keydown($event) {
+        if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter")) return null;
+        if ($event.ctrlKey || $event.shiftKey || $event.altKey || $event.metaKey) return null;
+        $event.preventDefault();
+        return _vm.enviar.apply(null, arguments);
+      },
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.texto = $event.target.value;
+      }
+    }
+  }), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success btn-sm wa-send",
+    attrs: {
+      disabled: _vm.enviando || !_vm.texto.trim() && !_vm.adjunto
+    },
+    on: {
+      click: _vm.enviar
+    }
+  }, [_c("i", {
+    "class": _vm.enviando ? "fa fa-spinner fa-spin" : "fa fa-paper-plane"
+  })])])] : _c("div", {
+    staticClass: "text-muted wa-cerrada"
+  }, [_c("i", {
+    staticClass: "fa fa-lock"
+  }), _vm._v("\n        Ventana de 24h cerrada. Para escribir hace falta una plantilla aprobada (próxima etapa).\n      ")])], 2)]], 2);
+};
+var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("h4", [_c("i", {
+    staticClass: "fa fa-whatsapp"
+  }), _vm._v(" Sin conversación de WhatsApp")]);
+}];
+render._withStripped = true;
+
+
+/***/ }),
+
 /***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=template&id=607bcec7":
 /*!********************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=template&id=607bcec7 ***!
@@ -31247,6 +32054,452 @@ render._withStripped = true;
 
 /***/ }),
 
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true":
+/*!*************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true ***!
+  \*************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("modal", {
+    staticClass: "themis-modal config-archivado",
+    attrs: {
+      effect: "fade",
+      backdrop: false,
+      large: ""
+    },
+    model: {
+      value: _vm.show,
+      callback: function callback($$v) {
+        _vm.show = $$v;
+      },
+      expression: "show"
+    }
+  }, [_c("div", {
+    staticClass: "modal-header",
+    attrs: {
+      slot: "modal-header"
+    },
+    slot: "modal-header"
+  }, [_c("button", {
+    staticClass: "close",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: _vm.cerrar
+    }
+  }, [_c("span", [_vm._v("×")])]), _vm._v(" "), _c("h4", {
+    staticClass: "modal-title"
+  }, [_c("i", {
+    staticClass: "fa fa-cog"
+  }), _vm._v(" Configuración de archivado — " + _vm._s(_vm.areaNombre))])]), _vm._v(" "), _vm.show ? _c("div", {
+    staticClass: "modal-body",
+    attrs: {
+      slot: "modal-body"
+    },
+    slot: "modal-body"
+  }, [_vm.cargando ? _c("div", {
+    staticClass: "text-center",
+    staticStyle: {
+      padding: "30px"
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-spinner fa-spin"
+  }), _vm._v(" Cargando…")]) : _vm.errorCarga ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v(_vm._s(_vm.errorCarga))]) : _c("form", {
+    on: {
+      submit: function submit($event) {
+        $event.preventDefault();
+        return _vm.guardar.apply(null, arguments);
+      }
+    }
+  }, [_c("div", {
+    staticClass: "alert alert-info small"
+  }, [_vm._v("\n        Todos los días a las 00:00 se archivan los trámites de esta área que estén en alguno de los\n        "), _c("strong", [_vm._v("estados")]), _vm._v(" elegidos y cuya "), _c("strong", [_vm._v("fecha de inicio")]), _vm._v(" supere la antigüedad indicada.\n        Se genera un informe Excel con la ubicación de las carpetas físicas para su posterior destrucción.\n      ")]), _vm._v(" "), _c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "col-sm-12"
+  }, [_c("div", {
+    staticClass: "checkbox cfg-activo"
+  }, [_c("label", [_c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.form.activo,
+      expression: "form.activo"
+    }],
+    attrs: {
+      type: "checkbox"
+    },
+    domProps: {
+      checked: Array.isArray(_vm.form.activo) ? _vm._i(_vm.form.activo, null) > -1 : _vm.form.activo
+    },
+    on: {
+      change: function change($event) {
+        var $$a = _vm.form.activo,
+          $$el = $event.target,
+          $$c = $$el.checked ? true : false;
+        if (Array.isArray($$a)) {
+          var $$v = null,
+            $$i = _vm._i($$a, $$v);
+          if ($$el.checked) {
+            $$i < 0 && _vm.$set(_vm.form, "activo", $$a.concat([$$v]));
+          } else {
+            $$i > -1 && _vm.$set(_vm.form, "activo", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
+          }
+        } else {
+          _vm.$set(_vm.form, "activo", $$c);
+        }
+      }
+    }
+  }), _vm._v(" "), _c("strong", [_vm._v("Archivado automático activo")]), _vm._v(" para el área " + _vm._s(_vm.areaNombre) + "\n            ")])])])]), _vm._v(" "), _c("fieldset", {
+    "class": {
+      "cfg-apagado": !_vm.form.activo
+    },
+    attrs: {
+      disabled: _vm.guardando
+    }
+  }, [_c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "form-group col-sm-4"
+  }, [_c("label", {
+    attrs: {
+      "for": "cfg_anios"
+    }
+  }, [_vm._v("Antigüedad mínima (años)")]), _vm._v(" "), _c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model.number",
+      value: _vm.form.antiguedad_anios,
+      expression: "form.antiguedad_anios",
+      modifiers: {
+        number: true
+      }
+    }],
+    staticClass: "form-control",
+    attrs: {
+      id: "cfg_anios",
+      type: "number",
+      min: "1",
+      max: "50",
+      step: "1"
+    },
+    domProps: {
+      value: _vm.form.antiguedad_anios
+    },
+    on: {
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.$set(_vm.form, "antiguedad_anios", _vm._n($event.target.value));
+      },
+      blur: function blur($event) {
+        return _vm.$forceUpdate();
+      }
+    }
+  }), _vm._v(" "), _c("span", {
+    staticClass: "help-block"
+  }, [_vm._v("Se toman trámites con fecha de inicio de hace más de estos años.")])]), _vm._v(" "), _c("div", {
+    staticClass: "form-group col-sm-8"
+  }, [_c("label", {
+    attrs: {
+      "for": "cfg_usuario_sistema"
+    }
+  }, [_vm._v('Usuario que figura como "Usuario archivo"')]), _vm._v(" "), _c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.form.usuario_sistema_id,
+      expression: "form.usuario_sistema_id"
+    }],
+    staticClass: "form-control",
+    attrs: {
+      id: "cfg_usuario_sistema"
+    },
+    on: {
+      change: function change($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return val;
+        });
+        _vm.$set(_vm.form, "usuario_sistema_id", $event.target.multiple ? $$selectedVal : $$selectedVal[0]);
+      }
+    }
+  }, [_c("option", {
+    domProps: {
+      value: null
+    }
+  }, [_vm._v("Sistema (sin usuario)")]), _vm._v(" "), _vm._l(_vm.info.usuarios, function (u) {
+    return _c("option", {
+      key: u.id,
+      domProps: {
+        value: u.id
+      }
+    }, [_vm._v(_vm._s(u.name))]);
+  })], 2), _vm._v(" "), _c("span", {
+    staticClass: "help-block"
+  }, [_vm._v("Es el usuario que se registra como quien archivó los trámites en forma automática.")])])]), _vm._v(" "), _c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "form-group col-sm-12"
+  }, [_c("label", [_vm._v("Estados a archivar")]), _vm._v(" "), _vm.info.estados.length === 0 ? _c("div", {
+    staticClass: "text-muted"
+  }, [_vm._v("Esta área no tiene estados de trámite cargados.")]) : _c("div", {
+    staticClass: "cfg-estados"
+  }, _vm._l(_vm.info.estados, function (e) {
+    return _c("label", {
+      key: e.id,
+      staticClass: "checkbox-inline"
+    }, [_c("input", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: _vm.form.estados,
+        expression: "form.estados"
+      }],
+      attrs: {
+        type: "checkbox"
+      },
+      domProps: {
+        value: e.id,
+        checked: Array.isArray(_vm.form.estados) ? _vm._i(_vm.form.estados, e.id) > -1 : _vm.form.estados
+      },
+      on: {
+        change: function change($event) {
+          var $$a = _vm.form.estados,
+            $$el = $event.target,
+            $$c = $$el.checked ? true : false;
+          if (Array.isArray($$a)) {
+            var $$v = e.id,
+              $$i = _vm._i($$a, $$v);
+            if ($$el.checked) {
+              $$i < 0 && _vm.$set(_vm.form, "estados", $$a.concat([$$v]));
+            } else {
+              $$i > -1 && _vm.$set(_vm.form, "estados", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
+            }
+          } else {
+            _vm.$set(_vm.form, "estados", $$c);
+          }
+        }
+      }
+    }), _vm._v(" " + _vm._s(e.nombre)), !e.vigente ? _c("span", {
+      staticClass: "text-muted"
+    }, [_vm._v(" (no vigente)")]) : _vm._e()]);
+  }), 0)])]), _vm._v(" "), _c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "col-sm-12"
+  }, [_c("label", [_vm._v("Usuarios a avisar cuando se genera el informe")]), _vm._v(" "), !_vm.teamsHabilitado ? _c("div", {
+    staticClass: "alert alert-warning small",
+    staticStyle: {
+      "margin-bottom": "10px"
+    }
+  }, [_vm._v("\n              Teams no está habilitado en este servidor ("), _c("code", [_vm._v("TEAMS_ENABLED")]), _vm._v(" / "), _c("code", [_vm._v("TEAMS_WEBHOOK_URL")]), _vm._v("): los avisos por Teams no se enviarán hasta que se configure.\n            ")]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticClass: "form-inline cfg-agregar"
+  }, [_c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.nuevoUsuarioId,
+      expression: "nuevoUsuarioId"
+    }],
+    staticClass: "form-control",
+    on: {
+      change: function change($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return val;
+        });
+        _vm.nuevoUsuarioId = $event.target.multiple ? $$selectedVal : $$selectedVal[0];
+      }
+    }
+  }, [_c("option", {
+    domProps: {
+      value: null
+    }
+  }, [_vm._v("Seleccione un usuario…")]), _vm._v(" "), _vm._l(_vm.usuariosDisponibles, function (u) {
+    return _c("option", {
+      key: u.id,
+      domProps: {
+        value: u.id
+      }
+    }, [_vm._v(_vm._s(u.name) + " (" + _vm._s(u.email) + ")")]);
+  })], 2), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button",
+      disabled: !_vm.nuevoUsuarioId
+    },
+    on: {
+      click: _vm.agregarUsuario
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-plus"
+  }), _vm._v(" Agregar\n              ")])]), _vm._v(" "), _c("table", {
+    staticClass: "table table-condensed table-bordered cfg-usuarios"
+  }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Usuario")]), _vm._v(" "), _c("th", [_vm._v("Email")]), _vm._v(" "), _c("th", {
+    staticClass: "text-center",
+    staticStyle: {
+      width: "90px"
+    }
+  }, [_vm._v("Email")]), _vm._v(" "), _c("th", {
+    staticClass: "text-center",
+    staticStyle: {
+      width: "90px"
+    }
+  }, [_vm._v("Teams")]), _vm._v(" "), _c("th", {
+    staticStyle: {
+      width: "44px"
+    }
+  })])]), _vm._v(" "), _c("tbody", [_vm._l(_vm.form.usuarios, function (u, idx) {
+    return _c("tr", {
+      key: u.user_id
+    }, [_c("td", [_vm._v("\n                    " + _vm._s(u.name) + "\n                    "), !u.activo ? _c("span", {
+      staticClass: "label label-warning",
+      attrs: {
+        title: "Dado de baja: no recibirá avisos"
+      }
+    }, [_vm._v("Inactivo")]) : _vm._e()]), _vm._v(" "), _c("td", [_vm._v(_vm._s(u.email || "—"))]), _vm._v(" "), _c("td", {
+      staticClass: "text-center"
+    }, [_c("input", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: u.notificar_email,
+        expression: "u.notificar_email"
+      }],
+      attrs: {
+        type: "checkbox"
+      },
+      domProps: {
+        checked: Array.isArray(u.notificar_email) ? _vm._i(u.notificar_email, null) > -1 : u.notificar_email
+      },
+      on: {
+        change: function change($event) {
+          var $$a = u.notificar_email,
+            $$el = $event.target,
+            $$c = $$el.checked ? true : false;
+          if (Array.isArray($$a)) {
+            var $$v = null,
+              $$i = _vm._i($$a, $$v);
+            if ($$el.checked) {
+              $$i < 0 && _vm.$set(u, "notificar_email", $$a.concat([$$v]));
+            } else {
+              $$i > -1 && _vm.$set(u, "notificar_email", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
+            }
+          } else {
+            _vm.$set(u, "notificar_email", $$c);
+          }
+        }
+      }
+    })]), _vm._v(" "), _c("td", {
+      staticClass: "text-center"
+    }, [_c("input", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: u.notificar_teams,
+        expression: "u.notificar_teams"
+      }],
+      attrs: {
+        type: "checkbox"
+      },
+      domProps: {
+        checked: Array.isArray(u.notificar_teams) ? _vm._i(u.notificar_teams, null) > -1 : u.notificar_teams
+      },
+      on: {
+        change: function change($event) {
+          var $$a = u.notificar_teams,
+            $$el = $event.target,
+            $$c = $$el.checked ? true : false;
+          if (Array.isArray($$a)) {
+            var $$v = null,
+              $$i = _vm._i($$a, $$v);
+            if ($$el.checked) {
+              $$i < 0 && _vm.$set(u, "notificar_teams", $$a.concat([$$v]));
+            } else {
+              $$i > -1 && _vm.$set(u, "notificar_teams", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
+            }
+          } else {
+            _vm.$set(u, "notificar_teams", $$c);
+          }
+        }
+      }
+    })]), _vm._v(" "), _c("td", {
+      staticClass: "text-center"
+    }, [_c("button", {
+      staticClass: "btn btn-xs btn-danger",
+      attrs: {
+        type: "button",
+        title: "Quitar"
+      },
+      on: {
+        click: function click($event) {
+          return _vm.quitarUsuario(idx);
+        }
+      }
+    }, [_c("i", {
+      staticClass: "fa fa-trash"
+    })])])]);
+  }), _vm._v(" "), _vm.form.usuarios.length === 0 ? _c("tr", [_c("td", {
+    staticClass: "text-muted text-center",
+    attrs: {
+      colspan: "5"
+    }
+  }, [_vm._v("Nadie será avisado: el informe solo se guarda en el servidor.")])]) : _vm._e()], 2)]), _vm._v(" "), _c("span", {
+    staticClass: "help-block"
+  }, [_vm._v("El email incluye el Excel adjunto. Por Teams se envía un resumen (sin adjunto).")])])])]), _vm._v(" "), _vm.error ? _c("div", {
+    staticClass: "alert alert-danger"
+  }, [_vm._v(_vm._s(_vm.error))]) : _vm._e(), _vm._v(" "), _vm.ok ? _c("div", {
+    staticClass: "alert alert-success"
+  }, [_vm._v(_vm._s(_vm.ok))]) : _vm._e()])]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticClass: "modal-footer",
+    attrs: {
+      slot: "modal-footer"
+    },
+    slot: "modal-footer"
+  }, [_c("button", {
+    staticClass: "btn btn-default",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: _vm.cerrar
+    }
+  }, [_vm._v("Cerrar")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-primary",
+    attrs: {
+      type: "button",
+      disabled: _vm.cargando || !!_vm.errorCarga || _vm.guardando
+    },
+    on: {
+      click: _vm.guardar
+    }
+  }, [_c("i", {
+    staticClass: "fa",
+    "class": _vm.guardando ? "fa-spinner fa-spin" : "fa-save"
+  }), _vm._v(" Guardar\n    ")])])]);
+};
+var staticRenderFns = [];
+render._withStripped = true;
+
+
+/***/ }),
+
 /***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=template&id=01c43c55&scoped=true":
 /*!*****************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=template&id=01c43c55&scoped=true ***!
@@ -31262,9 +32515,46 @@ __webpack_require__.r(__webpack_exports__);
 var render = function render() {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("div", [_c("div", {
+  return _c("div", [_vm.area.id > 0 ? _c("config-archivado", {
+    attrs: {
+      "area-id": _vm.area.id,
+      "area-nombre": _vm.areaTitulo
+    },
+    model: {
+      value: _vm.showConfig,
+      callback: function callback($$v) {
+        _vm.showConfig = $$v;
+      },
+      expression: "showConfig"
+    }
+  }) : _vm._e(), _vm._v(" "), _c("div", {
     staticClass: "box box-primary box-solid themis-modal"
-  }, [_vm._m(0), _vm._v(" "), _c("div", {
+  }, [_c("div", {
+    staticClass: "box-header with-border modal-header"
+  }, [_c("h3", {
+    staticClass: "box-title"
+  }, [_vm._v("Filtros")]), _vm._v(" "), _c("div", {
+    staticClass: "box-tools pull-right"
+  }, [_c("button", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: ["tramites:CA"],
+      expression: "['tramites:CA']"
+    }],
+    staticClass: "btn btn-box-tool",
+    attrs: {
+      type: "button",
+      title: "Configuración de archivado"
+    },
+    on: {
+      click: function click($event) {
+        _vm.showConfig = true;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-cog"
+  })]), _vm._v(" "), _vm._m(0)])]), _vm._v(" "), _c("div", {
     staticClass: "box-body"
   }, [_c("fieldset", {
     staticClass: "transparente",
@@ -31452,7 +32742,37 @@ var render = function render() {
     staticClass: "box-body table-responsive no-padding"
   }, [_c("table", {
     staticClass: "table"
-  }, [_c("tbody", [_c("tr", [_vm.area.id === 1 ? [_c("th", [_vm._v("Expediente")])] : _vm._e(), _vm._v(" "), _c("th", [_vm._v("Cliente")]), _vm._v(" "), _c("th", [_vm._v("Fecha")]), _vm._v(" "), _c("th", [_vm._v("Empresa Ref.")]), _vm._v(" "), _c("th", [_vm._v("Abogados Resp.")]), _vm._v(" "), _c("th", [_vm._v("Tipo Tramite")]), _vm._v(" "), _c("th", [_vm._v("Fecha Archivo")]), _vm._v(" "), _c("th", [_vm._v("Usuario Archivo")]), _vm._v(" "), _c("th", {
+  }, [_c("tbody", [_c("tr", [_vm.area.id === 1 ? [_c("th", {
+    staticClass: "sortable",
+    on: {
+      click: function click($event) {
+        return _vm.ordenarPor("expediente");
+      }
+    }
+  }, [_vm._v("Expediente "), _c("i", {
+    staticClass: "fa",
+    "class": _vm.iconoOrden("expediente")
+  })])] : _vm._e(), _vm._v(" "), _c("th", {
+    staticClass: "sortable",
+    on: {
+      click: function click($event) {
+        return _vm.ordenarPor("cliente");
+      }
+    }
+  }, [_vm._v("Cliente "), _c("i", {
+    staticClass: "fa",
+    "class": _vm.iconoOrden("cliente")
+  })]), _vm._v(" "), _c("th", [_vm._v("Fecha")]), _vm._v(" "), _c("th", [_vm._v("Empresa Ref.")]), _vm._v(" "), _c("th", [_vm._v("Abogados Resp.")]), _vm._v(" "), _c("th", [_vm._v("Tipo Tramite")]), _vm._v(" "), _c("th", {
+    staticClass: "sortable",
+    on: {
+      click: function click($event) {
+        return _vm.ordenarPor("fecha_archivo");
+      }
+    }
+  }, [_vm._v("Fecha Archivo "), _c("i", {
+    staticClass: "fa",
+    "class": _vm.iconoOrden("fecha_archivo")
+  })]), _vm._v(" "), _c("th", [_vm._v("Usuario Archivo")]), _vm._v(" "), _c("th", {
     staticClass: "text-center"
   }, [_vm._v("Carpeta destruida")])], 2), _vm._v(" "), _vm._l(_vm.list.data.data, function (item) {
     return !_vm.list.loading ? _c("tr", [_vm.area.id === 1 ? [_c("td", [_vm._v(_vm._s(item.expediente))])] : _vm._e(), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.nombre_cliente))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.tramite_f_inicio)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.empresas_referencia))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.responsables))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.tipo_tramite))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.fecha_archivo)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.usuario_archivo))]), _vm._v(" "), _c("td", {
@@ -31516,18 +32836,12 @@ var render = function render() {
     }
   }) : _vm._e()], 1)])])])]) : _c("div", {
     staticClass: "box-body text-center"
-  }, [_c("p", [_vm._v('Para comenzar, cargue los parámetros y haga click en "Filtrar"')])])])]);
+  }, [_c("p", [_vm._v('Para comenzar, cargue los parámetros y haga click en "Filtrar"')])])])], 1);
 };
 var staticRenderFns = [function () {
   var _vm = this,
     _c = _vm._self._c;
-  return _c("div", {
-    staticClass: "box-header with-border modal-header"
-  }, [_c("h3", {
-    staticClass: "box-title"
-  }, [_vm._v("Filtros")]), _vm._v(" "), _c("div", {
-    staticClass: "box-tools pull-right"
-  }, [_c("button", {
+  return _c("button", {
     staticClass: "btn btn-box-tool",
     attrs: {
       type: "button",
@@ -31535,7 +32849,7 @@ var staticRenderFns = [function () {
     }
   }, [_c("i", {
     staticClass: "fa fa-minus"
-  })])])]);
+  })]);
 }];
 render._withStripped = true;
 
@@ -41452,6 +42766,365 @@ render._withStripped = true;
 
 /***/ }),
 
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c":
+/*!**********************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c ***!
+  \**********************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "wa-bandeja"
+  }, [_c("div", {
+    staticClass: "row"
+  }, [_c("div", {
+    staticClass: "col-sm-4 col-md-4 wa-col-lista"
+  }, [_c("div", {
+    staticClass: "box box-success wa-box"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_c("div", {
+    staticClass: "input-group input-group-sm"
+  }, [_c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.q,
+      expression: "q"
+    }],
+    staticClass: "form-control",
+    attrs: {
+      type: "text",
+      placeholder: "Buscar nombre, teléfono o CUIT..."
+    },
+    domProps: {
+      value: _vm.q
+    },
+    on: {
+      input: [function ($event) {
+        if ($event.target.composing) return;
+        _vm.q = $event.target.value;
+      }, _vm.buscarDebounced]
+    }
+  }), _vm._v(" "), _vm._m(0)]), _vm._v(" "), _c("div", {
+    staticClass: "btn-group btn-group-sm wa-filtros",
+    attrs: {
+      role: "group"
+    }
+  }, [_c("button", {
+    staticClass: "btn",
+    "class": _vm.filtro === "todas" ? "btn-success" : "btn-default",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.setFiltro("todas");
+      }
+    }
+  }, [_vm._v("Todas")]), _vm._v(" "), _c("button", {
+    staticClass: "btn",
+    "class": _vm.filtro === "leads" ? "btn-success" : "btn-default",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.setFiltro("leads");
+      }
+    }
+  }, [_vm._v("Leads")]), _vm._v(" "), _c("button", {
+    staticClass: "btn",
+    "class": _vm.filtro === "clientes" ? "btn-success" : "btn-default",
+    attrs: {
+      type: "button"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.setFiltro("clientes");
+      }
+    }
+  }, [_vm._v("Clientes")])])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body no-padding wa-lista"
+  }, [_vm.cargando ? _c("pulse-loader", {
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  }) : _vm._e(), _vm._v(" "), !_vm.cargando && _vm.conversaciones.length === 0 ? _c("p", {
+    staticClass: "text-muted text-center",
+    staticStyle: {
+      padding: "20px"
+    }
+  }, [_vm._v("\n            Sin conversaciones.\n          ")]) : _vm._e(), _vm._v(" "), _c("ul", {
+    staticClass: "wa-conv-list"
+  }, _vm._l(_vm.conversaciones, function (c) {
+    return _c("li", {
+      key: c.id,
+      "class": ["wa-conv", {
+        activa: _vm.activa && _vm.activa.id === c.id
+      }],
+      on: {
+        click: function click($event) {
+          return _vm.abrir(c);
+        }
+      }
+    }, [_c("div", {
+      staticClass: "wa-avatar"
+    }, [_vm._v(_vm._s(_vm.inicial(c)))]), _vm._v(" "), _c("div", {
+      staticClass: "wa-conv-info"
+    }, [_c("div", {
+      staticClass: "wa-conv-top"
+    }, [_c("span", {
+      staticClass: "wa-nombre"
+    }, [_vm._v(_vm._s(_vm.titulo(c)))]), _vm._v(" "), _c("span", {
+      staticClass: "wa-time"
+    }, [_vm._v(_vm._s(_vm.horaCorta(c.ultimo_mensaje_at)))])]), _vm._v(" "), _c("div", {
+      staticClass: "wa-conv-bottom"
+    }, [_c("span", {
+      staticClass: "wa-preview"
+    }, [_vm._v(_vm._s(c.preview))]), _vm._v(" "), c.no_leidos > 0 ? _c("span", {
+      staticClass: "badge bg-green"
+    }, [_vm._v(_vm._s(c.no_leidos))]) : _vm._e()]), _vm._v(" "), !c.cliente_id ? _c("span", {
+      staticClass: "label label-warning wa-lead"
+    }, [_vm._v("Lead")]) : _vm._e()])]);
+  }), 0)], 1)])]), _vm._v(" "), _c("div", {
+    staticClass: "col-sm-8 col-md-8 wa-col-chat"
+  }, [_c("div", {
+    staticClass: "box box-success wa-box"
+  }, [!_vm.activa ? _c("div", {
+    staticClass: "wa-vacio text-muted text-center"
+  }, [_c("i", {
+    staticClass: "fa fa-whatsapp fa-4x"
+  }), _vm._v(" "), _c("p", [_vm._v("Elegí una conversación para ver el hilo.")])]) : [_c("div", {
+    staticClass: "box-header with-border wa-chat-header"
+  }, [_c("h4", {
+    staticClass: "box-title"
+  }, [_vm._v("\n              " + _vm._s(_vm.titulo(_vm.activa)) + "\n              "), _c("small", {
+    staticClass: "text-muted"
+  }, [_vm._v(_vm._s(_vm.activa.telefono))])]), _vm._v(" "), _c("div", {
+    staticClass: "pull-right"
+  }, [_vm.activa.cliente_id ? _c("router-link", {
+    staticClass: "label label-primary",
+    attrs: {
+      to: "/clientes/listado"
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-user"
+  }), _vm._v(" Cliente #" + _vm._s(_vm.activa.cliente_id) + "\n              ")]) : _c("span", {
+    staticClass: "label label-warning"
+  }, [_vm._v("Lead sin vincular")]), _vm._v(" "), _vm.activa.ventana_abierta ? _c("span", {
+    staticClass: "label label-success",
+    attrs: {
+      title: "Se puede responder con mensaje libre"
+    }
+  }, [_vm._v("Ventana 24h abierta")]) : _c("span", {
+    staticClass: "label label-default",
+    attrs: {
+      title: "Fuera de la ventana: requiere plantilla"
+    }
+  }, [_vm._v("Ventana cerrada")])], 1)]), _vm._v(" "), _c("div", {
+    ref: "hilo",
+    staticClass: "box-body wa-mensajes"
+  }, [_vm.cargandoMsgs ? _c("pulse-loader", {
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  }) : _vm._e(), _vm._v(" "), _vm._l(_vm.mensajes, function (m) {
+    return _c("div", {
+      key: m.id,
+      "class": ["wa-msg", _vm.claseMsg(m)]
+    }, [_c("div", {
+      staticClass: "wa-burbuja"
+    }, [_vm.esMediaMsg(m) ? [_vm.esImagen(m) && m.media_url ? _c("img", {
+      staticClass: "wa-media-img",
+      attrs: {
+        src: m.media_url
+      },
+      on: {
+        click: function click($event) {
+          return _vm.verImagen(m);
+        }
+      }
+    }) : m.tipo === "audio" && m.media_url ? _c("audio", {
+      staticClass: "wa-media-audio",
+      attrs: {
+        src: m.media_url,
+        controls: ""
+      }
+    }) : m.tipo === "video" && m.media_url ? _c("video", {
+      staticClass: "wa-media-video",
+      attrs: {
+        src: m.media_url,
+        controls: ""
+      }
+    }) : m.media_url ? _c("a", {
+      staticClass: "wa-media-doc",
+      attrs: {
+        href: m.media_url,
+        target: "_blank"
+      }
+    }, [_c("i", {
+      "class": _vm.iconoTipo(m.tipo)
+    }), _vm._v(" " + _vm._s(m.media_nombre || _vm.etiquetaTipo(m.tipo)) + "\n                  ")]) : _c("span", {
+      staticClass: "wa-media text-muted"
+    }, [_c("i", {
+      "class": _vm.iconoTipo(m.tipo)
+    }), _vm._v(" " + _vm._s(_vm.etiquetaTipo(m.tipo)) + " (no disponible)")]), _vm._v(" "), m.cuerpo ? _c("span", {
+      staticClass: "wa-texto wa-caption"
+    }, [_vm._v(_vm._s(m.cuerpo))]) : _vm._e(), _vm._v(" "), _vm.activa.cliente_id ? _c("div", {
+      staticClass: "wa-doc-accion"
+    }, [m.documento_cliente_id ? _c("span", {
+      staticClass: "text-green"
+    }, [_c("i", {
+      staticClass: "fa fa-check-circle"
+    }), _vm._v(" En Docs")]) : _c("button", {
+      staticClass: "btn btn-xs btn-default",
+      attrs: {
+        disabled: m._guardando
+      },
+      on: {
+        click: function click($event) {
+          return _vm.guardarDoc(m);
+        }
+      }
+    }, [_c("i", {
+      staticClass: "fa fa-folder-open-o"
+    }), _vm._v(" " + _vm._s(m._guardando ? "Guardando..." : "Guardar en Docs") + "\n                    ")])]) : _vm._e()] : _c("span", {
+      staticClass: "wa-texto"
+    }, [_vm._v(_vm._s(m.cuerpo))]), _vm._v(" "), _c("span", {
+      staticClass: "wa-msg-meta"
+    }, [_vm._v("\n                  " + _vm._s(_vm.horaCorta(m.wa_timestamp || m.created_at)) + "\n                  "), m.direccion !== "in" ? _c("i", {
+      "class": _vm.iconoEstado(m.estado)
+    }) : _vm._e()])], 2)]);
+  })], 2), _vm._v(" "), _c("div", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticClass: "box-footer wa-compositor"
+  }, [_vm.waError ? _c("div", {
+    staticClass: "wa-error"
+  }, [_c("i", {
+    staticClass: "fa fa-exclamation-circle"
+  }), _vm._v(" " + _vm._s(_vm.waError) + "\n              "), _c("a", {
+    staticClass: "wa-error-x",
+    attrs: {
+      href: "javascript:void(0)"
+    },
+    on: {
+      click: function click($event) {
+        _vm.waError = null;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-times"
+  })])]) : _vm._e(), _vm._v(" "), _vm.activa.ventana_abierta ? [_vm.adjunto ? _c("div", {
+    staticClass: "wa-adjunto-chip"
+  }, [_c("i", {
+    "class": _vm.iconoTipo(_vm.tipoAdjunto)
+  }), _vm._v(" "), _c("span", {
+    staticClass: "wa-adjunto-nombre"
+  }, [_vm._v(_vm._s(_vm.adjunto.name))]), _vm._v(" "), _c("a", {
+    staticClass: "wa-adjunto-x",
+    attrs: {
+      href: "javascript:void(0)",
+      title: "Quitar adjunto"
+    },
+    on: {
+      click: _vm.quitarAdjunto
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-times"
+  })])]) : _vm._e(), _vm._v(" "), _c("div", {
+    staticClass: "wa-input-row"
+  }, [_c("label", {
+    staticClass: "btn btn-default btn-sm wa-attach",
+    attrs: {
+      title: "Adjuntar archivo"
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-paperclip"
+  }), _vm._v(" "), _c("input", {
+    ref: "file",
+    staticStyle: {
+      display: "none"
+    },
+    attrs: {
+      type: "file"
+    },
+    on: {
+      change: _vm.elegirAdjunto
+    }
+  })]), _vm._v(" "), _c("textarea", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.texto,
+      expression: "texto"
+    }],
+    staticClass: "form-control input-sm wa-textarea",
+    attrs: {
+      rows: "1",
+      placeholder: _vm.adjunto ? "Agregá un comentario (opcional)..." : "Escribí un mensaje...",
+      disabled: _vm.enviando
+    },
+    domProps: {
+      value: _vm.texto
+    },
+    on: {
+      keydown: function keydown($event) {
+        if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter")) return null;
+        if ($event.ctrlKey || $event.shiftKey || $event.altKey || $event.metaKey) return null;
+        $event.preventDefault();
+        return _vm.enviar.apply(null, arguments);
+      },
+      input: function input($event) {
+        if ($event.target.composing) return;
+        _vm.texto = $event.target.value;
+      }
+    }
+  }), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success btn-sm wa-send",
+    attrs: {
+      disabled: _vm.enviando || !_vm.texto.trim() && !_vm.adjunto
+    },
+    on: {
+      click: _vm.enviar
+    }
+  }, [_c("i", {
+    "class": _vm.enviando ? "fa fa-spinner fa-spin" : "fa fa-paper-plane"
+  })])])] : _c("div", {
+    staticClass: "text-muted wa-cerrada"
+  }, [_c("i", {
+    staticClass: "fa fa-lock"
+  }), _vm._v("\n              Ventana de 24h cerrada. Para escribir fuera de la ventana hace falta una plantilla aprobada (próxima etapa).\n            ")])], 2)]], 2)])])]);
+};
+var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("span", {
+    staticClass: "input-group-addon"
+  }, [_c("i", {
+    staticClass: "fa fa-search"
+  })]);
+}];
+render._withStripped = true;
+
+
+/***/ }),
+
 /***/ "./resources/assets/js/api/config.js":
 /*!*******************************************!*\
   !*** ./resources/assets/js/api/config.js ***!
@@ -41566,7 +43239,6 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var es6_promise_auto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! es6-promise/auto */ "./node_modules/es6-promise/auto.js");
 /* harmony import */ var es6_promise_auto__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(es6_promise_auto__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _bootstrap_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./bootstrap.js */ "./resources/assets/js/bootstrap.js");
-/* harmony import */ var _bootstrap_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_bootstrap_js__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var lodash__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lodash */ "./node_modules/lodash/lodash.js");
 /* harmony import */ var lodash__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(lodash__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var vue__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! vue */ "./node_modules/vue/dist/vue.esm.js");
@@ -41732,8 +43404,14 @@ new vue__WEBPACK_IMPORTED_MODULE_20__["default"]({
 /*!******************************************!*\
   !*** ./resources/assets/js/bootstrap.js ***!
   \******************************************/
-/***/ ((__unused_webpack_module, __unused_webpack_exports, __webpack_require__) => {
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var laravel_echo__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! laravel-echo */ "./node_modules/laravel-echo/dist/echo.js");
+/* harmony import */ var pusher_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! pusher-js */ "./node_modules/pusher-js/dist/web/pusher.js");
+/* harmony import */ var pusher_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(pusher_js__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./config */ "./resources/assets/js/config/index.js");
 window._ = __webpack_require__(/*! lodash */ "./node_modules/lodash/lodash.js");
 
 /**
@@ -41749,43 +43427,41 @@ try {
 } catch (e) {}
 
 /**
- * We'll load the axios HTTP library which allows us to easily issue requests
- * to our Laravel back-end. This library automatically handles sending the
- * CSRF token as a header based on the value of the "XSRF" token cookie.
+ * Echo + Reverb para eventos en tiempo real (bandeja de WhatsApp y solapa del cliente).
+ * La config (key/host/port/scheme) se inyecta en window.Laravel.reverb desde el blade.
+ * La autorizacion de canales privados usa window.axios (que ya adjunta el Bearer JWT y el
+ * CSRF via interceptor), de modo que el token siempre es el vigente.
  */
 
-//window.axios = require('axios');
 
-//window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-/**
- * Next we will register the CSRF Token as a common header with Axios so that
- * all outgoing HTTP requests automatically have it attached. This is just
- * a simple convenience so we don't have to attach every token manually.
- */
-
-/*let token = window.Laravel.csrfToken;
-
-if (token) {
-    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content;
-} else {
-    console.error('CSRF token not found: https://laravel.com/docs/csrf#csrf-x-csrf-token');
-}*/
-
-/**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allows your team to easily build robust real-time web applications.
- */
-
-// import Echo from 'laravel-echo'
-
-// window.Pusher = require('pusher-js');
-
-// window.Echo = new Echo({
-//     broadcaster: 'pusher',
-//     key: 'your-pusher-key'
-// });
+window.Pusher = (pusher_js__WEBPACK_IMPORTED_MODULE_1___default());
+var reverb = window.Laravel && window.Laravel.reverb || {};
+if (reverb.key) {
+  window.Echo = new laravel_echo__WEBPACK_IMPORTED_MODULE_0__["default"]({
+    broadcaster: 'reverb',
+    key: reverb.key,
+    wsHost: reverb.host,
+    wsPort: reverb.port,
+    wssPort: reverb.port,
+    forceTLS: reverb.scheme === 'https',
+    enabledTransports: ['ws', 'wss'],
+    authorizer: function authorizer(channel) {
+      return {
+        authorize: function authorize(socketId, callback) {
+          window.axios.post(_config__WEBPACK_IMPORTED_MODULE_2__["default"].serverURI + 'broadcasting/auth', {
+            socket_id: socketId,
+            channel_name: channel.name
+          }).then(function (response) {
+            return callback(null, response.data);
+          })["catch"](function (error) {
+            return callback(true, error);
+          });
+        }
+      };
+    }
+  });
+}
 
 /***/ }),
 
@@ -42115,6 +43791,108 @@ __webpack_require__.r(__webpack_exports__);
         msg: msg,
         rule: rule,
         scope: scope
+      });
+    }
+  }
+});
+
+/***/ }),
+
+/***/ "./resources/assets/js/mixins/whatsappHilo.js":
+/*!****************************************************!*\
+  !*** ./resources/assets/js/mixins/whatsappHilo.js ***!
+  \****************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../api */ "./resources/assets/js/api/index.js");
+
+
+// Helpers compartidos por la bandeja de WhatsApp y la solapa WhatsApp del cliente:
+// presentacion de mensajes/media y la accion de guardar un adjunto en la solapa Docs.
+var TIPOS_MEDIA = ['image', 'audio', 'video', 'document', 'sticker'];
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  data: function data() {
+    return {
+      waError: null,
+      _waErrTimer: null
+    };
+  },
+  methods: {
+    // Aviso de error no bloqueante (se muestra en el compositor y se autolimpia).
+    mostrarError: function mostrarError(msg) {
+      var _this = this;
+      this.waError = msg;
+      clearTimeout(this._waErrTimer);
+      this._waErrTimer = setTimeout(function () {
+        _this.waError = null;
+      }, 6000);
+    },
+    esMediaMsg: function esMediaMsg(m) {
+      return TIPOS_MEDIA.indexOf(m.tipo) !== -1;
+    },
+    esImagen: function esImagen(m) {
+      return m.tipo === 'image' || m.tipo === 'sticker';
+    },
+    iconoTipo: function iconoTipo(tipo) {
+      var i = {
+        image: 'fa fa-image',
+        audio: 'fa fa-microphone',
+        video: 'fa fa-video-camera',
+        document: 'fa fa-file',
+        location: 'fa fa-map-marker',
+        sticker: 'fa fa-smile-o'
+      };
+      return i[tipo] || 'fa fa-paperclip';
+    },
+    etiquetaTipo: function etiquetaTipo(tipo) {
+      var l = {
+        image: 'Imagen',
+        audio: 'Audio',
+        video: 'Video',
+        document: 'Documento',
+        location: 'Ubicación',
+        sticker: 'Sticker'
+      };
+      return l[tipo] || tipo;
+    },
+    claseMsg: function claseMsg(m) {
+      return m.direccion === 'in' ? 'entrante' : 'saliente';
+    },
+    iconoEstado: function iconoEstado(estado) {
+      if (estado === 'read') return 'fa fa-check-circle text-primary';
+      if (estado === 'delivered') return 'fa fa-check-circle-o';
+      if (estado === 'failed') return 'fa fa-exclamation-triangle text-red';
+      return 'fa fa-check';
+    },
+    horaCorta: function horaCorta(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      var hoy = new Date();
+      return d.toDateString() === hoy.toDateString() ? d.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      }) : d.toLocaleDateString();
+    },
+    // Guarda el adjunto del mensaje en la solapa Docs del cliente vinculado.
+    guardarDoc: function guardarDoc(m) {
+      var _this2 = this;
+      if (m._guardando || m.documento_cliente_id) return;
+      this.$set(m, '_guardando', true);
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/mensajes/' + m.id + '/guardar-doc').then(function (result) {
+        var d = result.data && result.data.data || {};
+        var docId = d.documento && d.documento.id || d.mensaje && d.mensaje.documento_cliente_id || d.documento_cliente_id || true;
+        _this2.$set(m, 'documento_cliente_id', docId);
+        _this2.$set(m, '_guardando', false);
+      })["catch"](function (e) {
+        _this2.$set(m, '_guardando', false);
+        var msg = e.response && e.response.data && e.response.data.message || 'No se pudo guardar el adjunto en Docs.';
+        _this2.mostrarError(msg);
       });
     }
   }
@@ -42551,47 +44329,48 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _components_views_Roles_Crud_vue__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./components/views/Roles/Crud.vue */ "./resources/assets/js/components/views/Roles/Crud.vue");
 /* harmony import */ var _components_views_Usuarios_Crud_vue__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./components/views/Usuarios/Crud.vue */ "./resources/assets/js/components/views/Usuarios/Crud.vue");
 /* harmony import */ var _components_views_Clientes_Listado_vue__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./components/views/Clientes/Listado.vue */ "./resources/assets/js/components/views/Clientes/Listado.vue");
-/* harmony import */ var _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./components/views/Paises/Crud.vue */ "./resources/assets/js/components/views/Paises/Crud.vue");
-/* harmony import */ var _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/views/Provincias/Crud.vue */ "./resources/assets/js/components/views/Provincias/Crud.vue");
-/* harmony import */ var _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./components/views/Areas/Crud.vue */ "./resources/assets/js/components/views/Areas/Crud.vue");
-/* harmony import */ var _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./components/views/Avisos/Listado.vue */ "./resources/assets/js/components/views/Avisos/Listado.vue");
-/* harmony import */ var _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./components/views/Avisos/Vencimientos.vue */ "./resources/assets/js/components/views/Avisos/Vencimientos.vue");
-/* harmony import */ var _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./components/views/TipoDocumentos/Crud.vue */ "./resources/assets/js/components/views/TipoDocumentos/Crud.vue");
-/* harmony import */ var _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogadoCrud.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogadoCrud.vue");
-/* harmony import */ var _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./components/views/TipoAportes/Crud.vue */ "./resources/assets/js/components/views/TipoAportes/Crud.vue");
-/* harmony import */ var _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./components/views/CatalogoOpciones/Crud.vue */ "./resources/assets/js/components/views/CatalogoOpciones/Crud.vue");
-/* harmony import */ var _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./components/views/TipoTramites/Crud.vue */ "./resources/assets/js/components/views/TipoTramites/Crud.vue");
-/* harmony import */ var _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./components/views/TipoClientes/Crud.vue */ "./resources/assets/js/components/views/TipoClientes/Crud.vue");
-/* harmony import */ var _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./components/views/EstadoRequerimientos/Crud.vue */ "./resources/assets/js/components/views/EstadoRequerimientos/Crud.vue");
-/* harmony import */ var _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./components/views/EstadoAnses/Crud.vue */ "./resources/assets/js/components/views/EstadoAnses/Crud.vue");
-/* harmony import */ var _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ./components/views/EstadoTramites/Crud.vue */ "./resources/assets/js/components/views/EstadoTramites/Crud.vue");
-/* harmony import */ var _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./components/views/TipoSociedades/Crud.vue */ "./resources/assets/js/components/views/TipoSociedades/Crud.vue");
-/* harmony import */ var _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./components/views/CondIva/Crud.vue */ "./resources/assets/js/components/views/CondIva/Crud.vue");
-/* harmony import */ var _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ./components/views/Colegas/Crud.vue */ "./resources/assets/js/components/views/Colegas/Crud.vue");
-/* harmony import */ var _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ./components/views/EmpresasReferencia/Crud.vue */ "./resources/assets/js/components/views/EmpresasReferencia/Crud.vue");
-/* harmony import */ var _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ./components/views/ReparticionOrigen/Crud.vue */ "./resources/assets/js/components/views/ReparticionOrigen/Crud.vue");
-/* harmony import */ var _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./components/views/Juzgados/Crud.vue */ "./resources/assets/js/components/views/Juzgados/Crud.vue");
-/* harmony import */ var _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./components/views/EstadoExpedientes/Crud.vue */ "./resources/assets/js/components/views/EstadoExpedientes/Crud.vue");
-/* harmony import */ var _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__(/*! ./components/views/DocRequerida/Crud.vue */ "./resources/assets/js/components/views/DocRequerida/Crud.vue");
-/* harmony import */ var _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__(/*! ./components/views/Time/CrudGestion.vue */ "./resources/assets/js/components/views/Time/CrudGestion.vue");
-/* harmony import */ var _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__(/*! ./components/views/Time/CrudReferencias.vue */ "./resources/assets/js/components/views/Time/CrudReferencias.vue");
-/* harmony import */ var _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__(/*! ./components/views/Time/CrudHoras.vue */ "./resources/assets/js/components/views/Time/CrudHoras.vue");
-/* harmony import */ var _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__(/*! ./components/views/Time/impresiones/ClienteAbogado.vue */ "./resources/assets/js/components/views/Time/impresiones/ClienteAbogado.vue");
-/* harmony import */ var _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoCliente.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoCliente.vue");
-/* harmony import */ var _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoResumen.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoResumen.vue");
-/* harmony import */ var _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__(/*! ./components/views/Time/impresiones/Liquidacion.vue */ "./resources/assets/js/components/views/Time/impresiones/Liquidacion.vue");
-/* harmony import */ var _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__(/*! ./components/views/Time/impresiones/Analisis.vue */ "./resources/assets/js/components/views/Time/impresiones/Analisis.vue");
-/* harmony import */ var _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__(/*! ./components/views/Time/parametros/ParametrosCliente.vue */ "./resources/assets/js/components/views/Time/parametros/ParametrosCliente.vue");
-/* harmony import */ var _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_44__ = __webpack_require__(/*! ./components/views/Time/parametros/TiposCambio.vue */ "./resources/assets/js/components/views/Time/parametros/TiposCambio.vue");
-/* harmony import */ var _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_45__ = __webpack_require__(/*! ./components/views/Time/parametros/Retenciones.vue */ "./resources/assets/js/components/views/Time/parametros/Retenciones.vue");
-/* harmony import */ var _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_46__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogados.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogados.vue");
-/* harmony import */ var _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_47__ = __webpack_require__(/*! ./components/views/Informes/ReqEmp/Listado.vue */ "./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue");
-/* harmony import */ var _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_48__ = __webpack_require__(/*! ./components/views/Informes/ExpJud/Listado.vue */ "./resources/assets/js/components/views/Informes/ExpJud/Listado.vue");
-/* harmony import */ var _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_49__ = __webpack_require__(/*! ./components/views/Informes/Beneficios/Listado.vue */ "./resources/assets/js/components/views/Informes/Beneficios/Listado.vue");
-/* harmony import */ var _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_50__ = __webpack_require__(/*! ./components/views/Informes/Tramites/Listado.vue */ "./resources/assets/js/components/views/Informes/Tramites/Listado.vue");
-/* harmony import */ var _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_51__ = __webpack_require__(/*! ./components/views/Informes/TramitesHistoricos/Listado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue");
-/* harmony import */ var _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_52__ = __webpack_require__(/*! ./components/views/Informes/Pensiones/Listado.vue */ "./resources/assets/js/components/views/Informes/Pensiones/Listado.vue");
-/* harmony import */ var _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_53__ = __webpack_require__(/*! ./components/views/Informes/Ucadep/Listado.vue */ "./resources/assets/js/components/views/Informes/Ucadep/Listado.vue");
+/* harmony import */ var _components_views_Whatsapp_Bandeja_vue__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./components/views/Whatsapp/Bandeja.vue */ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue");
+/* harmony import */ var _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/views/Paises/Crud.vue */ "./resources/assets/js/components/views/Paises/Crud.vue");
+/* harmony import */ var _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./components/views/Provincias/Crud.vue */ "./resources/assets/js/components/views/Provincias/Crud.vue");
+/* harmony import */ var _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./components/views/Areas/Crud.vue */ "./resources/assets/js/components/views/Areas/Crud.vue");
+/* harmony import */ var _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./components/views/Avisos/Listado.vue */ "./resources/assets/js/components/views/Avisos/Listado.vue");
+/* harmony import */ var _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./components/views/Avisos/Vencimientos.vue */ "./resources/assets/js/components/views/Avisos/Vencimientos.vue");
+/* harmony import */ var _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./components/views/TipoDocumentos/Crud.vue */ "./resources/assets/js/components/views/TipoDocumentos/Crud.vue");
+/* harmony import */ var _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogadoCrud.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogadoCrud.vue");
+/* harmony import */ var _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./components/views/TipoAportes/Crud.vue */ "./resources/assets/js/components/views/TipoAportes/Crud.vue");
+/* harmony import */ var _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./components/views/CatalogoOpciones/Crud.vue */ "./resources/assets/js/components/views/CatalogoOpciones/Crud.vue");
+/* harmony import */ var _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./components/views/TipoTramites/Crud.vue */ "./resources/assets/js/components/views/TipoTramites/Crud.vue");
+/* harmony import */ var _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./components/views/TipoClientes/Crud.vue */ "./resources/assets/js/components/views/TipoClientes/Crud.vue");
+/* harmony import */ var _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./components/views/EstadoRequerimientos/Crud.vue */ "./resources/assets/js/components/views/EstadoRequerimientos/Crud.vue");
+/* harmony import */ var _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ./components/views/EstadoAnses/Crud.vue */ "./resources/assets/js/components/views/EstadoAnses/Crud.vue");
+/* harmony import */ var _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./components/views/EstadoTramites/Crud.vue */ "./resources/assets/js/components/views/EstadoTramites/Crud.vue");
+/* harmony import */ var _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./components/views/TipoSociedades/Crud.vue */ "./resources/assets/js/components/views/TipoSociedades/Crud.vue");
+/* harmony import */ var _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ./components/views/CondIva/Crud.vue */ "./resources/assets/js/components/views/CondIva/Crud.vue");
+/* harmony import */ var _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ./components/views/Colegas/Crud.vue */ "./resources/assets/js/components/views/Colegas/Crud.vue");
+/* harmony import */ var _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ./components/views/EmpresasReferencia/Crud.vue */ "./resources/assets/js/components/views/EmpresasReferencia/Crud.vue");
+/* harmony import */ var _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./components/views/ReparticionOrigen/Crud.vue */ "./resources/assets/js/components/views/ReparticionOrigen/Crud.vue");
+/* harmony import */ var _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./components/views/Juzgados/Crud.vue */ "./resources/assets/js/components/views/Juzgados/Crud.vue");
+/* harmony import */ var _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__(/*! ./components/views/EstadoExpedientes/Crud.vue */ "./resources/assets/js/components/views/EstadoExpedientes/Crud.vue");
+/* harmony import */ var _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__(/*! ./components/views/DocRequerida/Crud.vue */ "./resources/assets/js/components/views/DocRequerida/Crud.vue");
+/* harmony import */ var _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__(/*! ./components/views/Time/CrudGestion.vue */ "./resources/assets/js/components/views/Time/CrudGestion.vue");
+/* harmony import */ var _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__(/*! ./components/views/Time/CrudReferencias.vue */ "./resources/assets/js/components/views/Time/CrudReferencias.vue");
+/* harmony import */ var _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__(/*! ./components/views/Time/CrudHoras.vue */ "./resources/assets/js/components/views/Time/CrudHoras.vue");
+/* harmony import */ var _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__(/*! ./components/views/Time/impresiones/ClienteAbogado.vue */ "./resources/assets/js/components/views/Time/impresiones/ClienteAbogado.vue");
+/* harmony import */ var _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoCliente.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoCliente.vue");
+/* harmony import */ var _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoResumen.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoResumen.vue");
+/* harmony import */ var _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__(/*! ./components/views/Time/impresiones/Liquidacion.vue */ "./resources/assets/js/components/views/Time/impresiones/Liquidacion.vue");
+/* harmony import */ var _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__(/*! ./components/views/Time/impresiones/Analisis.vue */ "./resources/assets/js/components/views/Time/impresiones/Analisis.vue");
+/* harmony import */ var _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_44__ = __webpack_require__(/*! ./components/views/Time/parametros/ParametrosCliente.vue */ "./resources/assets/js/components/views/Time/parametros/ParametrosCliente.vue");
+/* harmony import */ var _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_45__ = __webpack_require__(/*! ./components/views/Time/parametros/TiposCambio.vue */ "./resources/assets/js/components/views/Time/parametros/TiposCambio.vue");
+/* harmony import */ var _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_46__ = __webpack_require__(/*! ./components/views/Time/parametros/Retenciones.vue */ "./resources/assets/js/components/views/Time/parametros/Retenciones.vue");
+/* harmony import */ var _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_47__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogados.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogados.vue");
+/* harmony import */ var _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_48__ = __webpack_require__(/*! ./components/views/Informes/ReqEmp/Listado.vue */ "./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue");
+/* harmony import */ var _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_49__ = __webpack_require__(/*! ./components/views/Informes/ExpJud/Listado.vue */ "./resources/assets/js/components/views/Informes/ExpJud/Listado.vue");
+/* harmony import */ var _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__ = __webpack_require__(/*! ./components/views/Informes/Beneficios/Listado.vue */ "./resources/assets/js/components/views/Informes/Beneficios/Listado.vue");
+/* harmony import */ var _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_51__ = __webpack_require__(/*! ./components/views/Informes/Tramites/Listado.vue */ "./resources/assets/js/components/views/Informes/Tramites/Listado.vue");
+/* harmony import */ var _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_52__ = __webpack_require__(/*! ./components/views/Informes/TramitesHistoricos/Listado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue");
+/* harmony import */ var _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_53__ = __webpack_require__(/*! ./components/views/Informes/Pensiones/Listado.vue */ "./resources/assets/js/components/views/Informes/Pensiones/Listado.vue");
+/* harmony import */ var _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_54__ = __webpack_require__(/*! ./components/views/Informes/Ucadep/Listado.vue */ "./resources/assets/js/components/views/Informes/Ucadep/Listado.vue");
 
 
 
@@ -42603,6 +44382,7 @@ vue__WEBPACK_IMPORTED_MODULE_1__["default"].use(vue_router__WEBPACK_IMPORTED_MOD
 
 
 // Import Views - Dash
+
 
 
 
@@ -42667,7 +44447,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: 'avisos',
       alias: 'avisos.listado',
-      component: _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_16__["default"],
+      component: _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_17__["default"],
       name: 'Avisos pendientes',
       meta: {
         requiresAuth: true,
@@ -42676,7 +44456,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: 'vencimientos',
       alias: 'avisos.vencimientos',
-      component: _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_17__["default"],
+      component: _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_18__["default"],
       name: 'Vencimientos',
       meta: {
         requiresAuth: true,
@@ -42690,6 +44470,15 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
       meta: {
         requiresAuth: true,
         description: ''
+      }
+    }, {
+      path: '/whatsapp',
+      alias: 'whatsapp',
+      component: _components_views_Whatsapp_Bandeja_vue__WEBPACK_IMPORTED_MODULE_13__["default"],
+      name: 'WhatsApp',
+      meta: {
+        requiresAuth: true,
+        description: 'Bandeja de conversaciones'
       }
     }, {
       path: 'acciones',
@@ -42721,7 +44510,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-documentos',
       alias: 'sistema.tipo-documentos',
-      component: _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_18__["default"],
+      component: _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_19__["default"],
       name: 'tipos de documentos',
       meta: {
         requiresAuth: true,
@@ -42730,7 +44519,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/categorias-abogados',
       alias: 'sistema.categorias-abogados',
-      component: _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_19__["default"],
+      component: _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_20__["default"],
       name: 'Time: ABM de categorías de abogados',
       meta: {
         requiresAuth: true,
@@ -42739,7 +44528,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/paises',
       alias: 'sistema.paises',
-      component: _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_13__["default"],
+      component: _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_14__["default"],
       name: 'paises',
       meta: {
         requiresAuth: true,
@@ -42748,7 +44537,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/provincias',
       alias: 'sistema.provincias',
-      component: _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_14__["default"],
+      component: _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_15__["default"],
       name: 'provincias',
       meta: {
         requiresAuth: true,
@@ -42757,7 +44546,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/areas',
       alias: 'sistema.areas',
-      component: _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_15__["default"],
+      component: _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_16__["default"],
       name: 'areas',
       meta: {
         requiresAuth: true,
@@ -42766,7 +44555,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-aportes',
       alias: 'sistema.tipo-aportes',
-      component: _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_20__["default"],
+      component: _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_21__["default"],
       name: 'tipos de aportes',
       meta: {
         requiresAuth: true,
@@ -42775,7 +44564,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/opciones-alta',
       alias: 'sistema.opciones-alta',
-      component: _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_21__["default"],
+      component: _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_22__["default"],
       name: 'opciones de alta rápida',
       meta: {
         requiresAuth: true,
@@ -42784,7 +44573,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-tramites',
       alias: 'sistema.tipo-tramites',
-      component: _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_22__["default"],
+      component: _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_23__["default"],
       name: 'tipos de trámites',
       meta: {
         requiresAuth: true,
@@ -42793,7 +44582,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-clientes',
       alias: 'sistema.tipo-clientes',
-      component: _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_23__["default"],
+      component: _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_24__["default"],
       name: 'tipos de clientes',
       meta: {
         requiresAuth: true,
@@ -42802,7 +44591,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-requerimientos',
       alias: 'sistema.estado-requerimientos',
-      component: _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_24__["default"],
+      component: _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_25__["default"],
       name: 'Estados de Req.',
       meta: {
         requiresAuth: true,
@@ -42811,7 +44600,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-tramites',
       alias: 'sistema.estado-tramites',
-      component: _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_26__["default"],
+      component: _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_27__["default"],
       name: 'Estados de trámites',
       meta: {
         requiresAuth: true,
@@ -42820,7 +44609,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-anses',
       alias: 'sistema.estado-anses',
-      component: _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_25__["default"],
+      component: _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_26__["default"],
       name: 'Estados de ANSES',
       meta: {
         requiresAuth: true,
@@ -42829,7 +44618,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-sociedades',
       alias: 'sistema.tipo-sociedades',
-      component: _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_27__["default"],
+      component: _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_28__["default"],
       name: 'Tipos de sociedades',
       meta: {
         requiresAuth: true,
@@ -42838,7 +44627,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/cond-iva',
       alias: 'sistema.cond-iva',
-      component: _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_28__["default"],
+      component: _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_29__["default"],
       name: 'Condiciones de IVA',
       meta: {
         requiresAuth: true,
@@ -42847,7 +44636,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/colegas',
       alias: 'sistema.colegas',
-      component: _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_29__["default"],
+      component: _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_30__["default"],
       name: 'Colegas',
       meta: {
         requiresAuth: true,
@@ -42856,7 +44645,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/empresas-referencia',
       alias: 'sistema.empresas-referencia',
-      component: _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_30__["default"],
+      component: _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_31__["default"],
       name: 'Empresas de referencia',
       meta: {
         requiresAuth: true,
@@ -42865,7 +44654,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/reparticion-origen',
       alias: 'sistema.reparticion-origen',
-      component: _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_31__["default"],
+      component: _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_32__["default"],
       name: 'Reparticiones de origen',
       meta: {
         requiresAuth: true,
@@ -42874,7 +44663,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/juzgados',
       alias: 'sistema.juzgados',
-      component: _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_32__["default"],
+      component: _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_33__["default"],
       name: 'Juzgados',
       meta: {
         requiresAuth: true,
@@ -42883,7 +44672,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estados-expediente',
       alias: 'sistema.estados-expediente',
-      component: _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_33__["default"],
+      component: _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_34__["default"],
       name: 'Estados de expediente',
       meta: {
         requiresAuth: true,
@@ -42892,7 +44681,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/documentacion-requerida',
       alias: 'sistema.documentacion-requerida',
-      component: _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_34__["default"],
+      component: _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_35__["default"],
       name: 'Documentación requerida',
       meta: {
         requiresAuth: true,
@@ -42901,7 +44690,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/requerimientos/:area',
       alias: 'informes.requerimientos-empresas',
-      component: _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_47__["default"],
+      component: _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_48__["default"],
       name: 'Requerimientos',
       meta: {
         requiresAuth: true,
@@ -42910,7 +44699,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/exp-jud/:area',
       alias: 'informes.expedientes-judiciales',
-      component: _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_48__["default"],
+      component: _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
       name: 'Expedientes Judiciales',
       meta: {
         requiresAuth: true,
@@ -42919,7 +44708,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/beneficios/:area',
       alias: 'informes.beneficios',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
       name: 'Beneficios',
       meta: {
         requiresAuth: true,
@@ -42928,7 +44717,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/seclo/:area',
       alias: 'informes.seclo',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
       name: 'Seclo',
       meta: {
         requiresAuth: true,
@@ -42937,7 +44726,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/mediacion/:area',
       alias: 'informes.mediacion',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
       name: 'Mediacion',
       meta: {
         requiresAuth: true,
@@ -42946,7 +44735,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/tramites/:area',
       alias: 'informes.tramites',
-      component: _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
+      component: _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
       name: 'Trámites',
       meta: {
         requiresAuth: true,
@@ -42955,7 +44744,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/pensiones/:area',
       alias: 'informes.pensiones',
-      component: _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_52__["default"],
+      component: _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_53__["default"],
       name: 'Pensiones',
       meta: {
         requiresAuth: true,
@@ -42964,7 +44753,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/tramites-historicos/:area',
       alias: 'informes.tramites-historicos',
-      component: _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
+      component: _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_52__["default"],
       name: 'Trámites Históricos',
       meta: {
         requiresAuth: true,
@@ -42973,7 +44762,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/ucadep',
       alias: 'informes.ucadep',
-      component: _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_53__["default"],
+      component: _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_54__["default"],
       name: 'Seguimiento UCADEP',
       meta: {
         requiresAuth: true,
@@ -42982,7 +44771,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/gestion',
       alias: 'time.gestion',
-      component: _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_35__["default"],
+      component: _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_36__["default"],
       name: 'Time: Gestión',
       meta: {
         requiresAuth: true,
@@ -42991,7 +44780,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/referencias',
       alias: 'time.referencias',
-      component: _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_36__["default"],
+      component: _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_37__["default"],
       name: 'Time: Referencias',
       meta: {
         requiresAuth: true,
@@ -43000,7 +44789,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/horas',
       alias: 'time.horas',
-      component: _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_37__["default"],
+      component: _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_38__["default"],
       name: 'Time: Horas',
       meta: {
         requiresAuth: true,
@@ -43009,7 +44798,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/analisis',
       alias: 'time.impresiones.analisis',
-      component: _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_42__["default"],
+      component: _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_43__["default"],
       name: 'Time: Análisis de horas',
       meta: {
         requiresAuth: true,
@@ -43018,7 +44807,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/cliente-abogado',
       alias: 'time.impresiones.cliente-abogado',
-      component: _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_38__["default"],
+      component: _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_39__["default"],
       name: 'Time: Impresiones por Cliente / Abogado',
       meta: {
         requiresAuth: true,
@@ -43027,7 +44816,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/abogado-cliente',
       alias: 'time.impresiones.abogado-cliente',
-      component: _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_39__["default"],
+      component: _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_40__["default"],
       name: 'Time: Impresiones por Abogado / Cliente',
       meta: {
         requiresAuth: true,
@@ -43036,7 +44825,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/abogado-resumen',
       alias: 'time.impresiones.abogado-resumen',
-      component: _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_40__["default"],
+      component: _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_41__["default"],
       name: 'Time: Impresiones por Abogado (Resumen)',
       meta: {
         requiresAuth: true,
@@ -43045,7 +44834,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/liquidacion',
       alias: 'time.impresiones.liquidacion',
-      component: _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_41__["default"],
+      component: _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_42__["default"],
       name: 'Time: Liquidación Cliente / Abogado',
       meta: {
         requiresAuth: true,
@@ -43054,7 +44843,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/cliente',
       alias: 'time.parametros.cliente',
-      component: _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_43__["default"],
+      component: _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_44__["default"],
       name: 'Time: Parámetros por Cliente',
       meta: {
         requiresAuth: true,
@@ -43063,7 +44852,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/tipo-cambio',
       alias: 'time.parametros.tipo-cambio',
-      component: _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_44__["default"],
+      component: _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_45__["default"],
       name: 'Time: Tipo de Cambio',
       meta: {
         requiresAuth: true,
@@ -43072,7 +44861,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/retenciones',
       alias: 'time.parametros.retenciones',
-      component: _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_45__["default"],
+      component: _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_46__["default"],
       name: 'Time: Retenciones',
       meta: {
         requiresAuth: true,
@@ -43081,7 +44870,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/categorias-abogados',
       alias: 'time.parametros.categorias-abogados',
-      component: _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_46__["default"],
+      component: _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_47__["default"],
       name: 'Time: Categorías de Abogados',
       meta: {
         requiresAuth: true,
@@ -61162,6 +62951,30 @@ ___CSS_LOADER_EXPORT___.push([module.id, "\n#frm .btn-remove-list[data-v-54427be
 
 /***/ }),
 
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css":
+/*!************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css ***!
+  \************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-solapa-header { padding: 6px 0 10px; border-bottom: 1px solid #eee; margin-bottom: 8px;\n}\n.wa-solapa-hilo { height: 360px; overflow-y: auto; background: #e5ddd5; padding: 10px; border-radius: 4px;\n}\n.wa-solapa .wa-msg { display: flex; margin: 6px 0;\n}\n.wa-solapa .wa-msg.entrante { justify-content: flex-start;\n}\n.wa-solapa .wa-msg.saliente { justify-content: flex-end;\n}\n.wa-solapa .wa-burbuja { max-width: 75%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-solapa .wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-solapa .wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-solapa .wa-caption { display: block; margin-top: 4px;\n}\n.wa-solapa .wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-solapa .wa-media-img { max-width: 220px; max-height: 220px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-solapa .wa-media-audio { max-width: 220px; display: block;\n}\n.wa-solapa .wa-media-video { max-width: 240px; max-height: 240px; border-radius: 6px; display: block;\n}\n.wa-solapa .wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-solapa .wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-solapa-compositor { margin-top: 10px;\n}\n.wa-solapa-compositor .wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-solapa-compositor .wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-solapa-compositor .wa-textarea { resize: none; flex: 1;\n}\n.wa-solapa-compositor .wa-send { margin-left: 6px;\n}\n.wa-solapa-compositor .wa-cerrada { font-size: 12px; padding: 4px 0;\n}\n.wa-solapa-compositor .wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-solapa-compositor .wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-solapa-compositor .wa-adjunto-x { color: #c00;\n}\n.wa-solapa-compositor .wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-solapa-compositor .wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
 /***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css":
 /*!*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css ***!
@@ -61282,6 +63095,30 @@ ___CSS_LOADER_EXPORT___.push([module.id, "\n.form-group[data-v-88698d0e]{\n\tver
 
 /***/ }),
 
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css":
+/*!***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css ***!
+  \***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.cfg-activo[data-v-500d6ba4] { margin: 0 0 15px; padding: 10px 12px; background: #f5f9fc; border-left: 3px solid #337ab7;\n}\n.cfg-apagado[data-v-500d6ba4] { opacity: .6;\n}\n.cfg-estados label[data-v-500d6ba4] { margin-right: 18px; margin-bottom: 6px;\n}\n.cfg-agregar[data-v-500d6ba4] { margin-bottom: 10px;\n}\n.cfg-agregar select[data-v-500d6ba4] { min-width: 340px; max-width: 100%;\n}\n.cfg-usuarios[data-v-500d6ba4] { margin-bottom: 4px;\n}\n.cfg-usuarios th[data-v-500d6ba4] { background: #f4f6f9;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
 /***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=style&index=0&id=01c43c55&scoped=true&lang=css":
 /*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue?vue&type=style&index=0&id=01c43c55&scoped=true&lang=css ***!
@@ -61299,7 +63136,7 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n.form-group[data-v-01c43c55]{\n\tvertical-align:top;\n}\n.pagination[data-v-01c43c55] {\n\tmargin-top: 0;\n\tmargin-bottom: 0;\n}\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.form-group[data-v-01c43c55]{\n\tvertical-align:top;\n}\nth.sortable[data-v-01c43c55] {\n\tcursor: pointer;\n\twhite-space: nowrap;\n\t-webkit-user-select: none;\n\t   -moz-user-select: none;\n\t        user-select: none;\n}\nth.sortable[data-v-01c43c55]:hover {\n\tbackground: #f4f6f9;\n}\n.pagination[data-v-01c43c55] {\n\tmargin-top: 0;\n\tmargin-bottom: 0;\n}\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -61780,6 +63617,30 @@ __webpack_require__.r(__webpack_exports__);
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
 ___CSS_LOADER_EXPORT___.push([module.id, "\n.filter-bar {\n  display: inline-block;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css":
+/*!********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css ***!
+  \********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-bandeja .wa-box { min-height: calc(100vh - 180px);\n}\n.wa-bandeja .wa-lista { height: calc(100vh - 260px); overflow-y: auto;\n}\n.wa-bandeja .wa-filtros { margin-top: 8px; width: 100%; display: flex;\n}\n.wa-bandeja .wa-filtros .btn { flex: 1;\n}\n.wa-conv-list { list-style: none; margin: 0; padding: 0;\n}\n.wa-conv { display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid #f4f4f4; cursor: pointer;\n}\n.wa-conv:hover { background: #f9f9f9;\n}\n.wa-conv.activa { background: #e8f5e9;\n}\n.wa-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a65a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; flex-shrink: 0;\n}\n.wa-conv-info { flex: 1; min-width: 0; position: relative;\n}\n.wa-conv-top { display: flex; justify-content: space-between;\n}\n.wa-nombre { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-time { color: #999; font-size: 11px; flex-shrink: 0; margin-left: 6px;\n}\n.wa-conv-bottom { display: flex; justify-content: space-between; align-items: center;\n}\n.wa-preview { color: #777; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-lead { position: absolute; top: -2px; right: 0; font-size: 9px;\n}\n.wa-col-chat .wa-box { display: flex; flex-direction: column;\n}\n.wa-vacio { margin: auto; padding: 60px 0;\n}\n.wa-vacio .fa { color: #c8e6c9;\n}\n.wa-mensajes { flex: 1; height: calc(100vh - 360px); overflow-y: auto; background: #e5ddd5;\n}\n.wa-msg { display: flex; margin: 6px 0;\n}\n.wa-msg.entrante { justify-content: flex-start;\n}\n.wa-msg.saliente { justify-content: flex-end;\n}\n.wa-burbuja { max-width: 70%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-caption { display: block; margin-top: 4px;\n}\n.wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-media-img { max-width: 240px; max-height: 240px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-media-audio { max-width: 240px; display: block;\n}\n.wa-media-video { max-width: 260px; max-height: 260px; border-radius: 6px; display: block;\n}\n.wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-compositor { background: #f7f7f7;\n}\n.wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-textarea { resize: none; flex: 1;\n}\n.wa-send { margin-left: 6px;\n}\n.wa-cerrada { font-size: 12px; padding: 4px 0;\n}\n.wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-adjunto-x { color: #c00;\n}\n.wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -110953,6 +112814,4604 @@ process.umask = function() { return 0; };
 
 /***/ }),
 
+/***/ "./node_modules/pusher-js/dist/web/pusher.js":
+/*!***************************************************!*\
+  !*** ./node_modules/pusher-js/dist/web/pusher.js ***!
+  \***************************************************/
+/***/ ((module) => {
+
+/*!
+ * Pusher JavaScript Library v8.6.0
+ * https://pusher.com/
+ *
+ * Copyright 2020, Pusher
+ * Released under the MIT licence.
+ */
+
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(true)
+		module.exports = factory();
+	else {}
+})(self, () => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	var __webpack_modules__ = ({
+
+/***/ 594
+(__unused_webpack_module, exports) {
+
+"use strict";
+
+// Copyright (C) 2016 Dmitry Chestnykh
+// MIT License. See LICENSE file for details.
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (b.hasOwnProperty(p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+/**
+ * Package base64 implements Base64 encoding and decoding.
+ */
+// Invalid character used in decoding to indicate
+// that the character to decode is out of range of
+// alphabet and cannot be decoded.
+var INVALID_BYTE = 256;
+/**
+ * Implements standard Base64 encoding.
+ *
+ * Operates in constant time.
+ */
+var Coder = /** @class */ (function () {
+    // TODO(dchest): methods to encode chunk-by-chunk.
+    function Coder(_paddingCharacter) {
+        if (_paddingCharacter === void 0) { _paddingCharacter = "="; }
+        this._paddingCharacter = _paddingCharacter;
+    }
+    Coder.prototype.encodedLength = function (length) {
+        if (!this._paddingCharacter) {
+            return (length * 8 + 5) / 6 | 0;
+        }
+        return (length + 2) / 3 * 4 | 0;
+    };
+    Coder.prototype.encode = function (data) {
+        var out = "";
+        var i = 0;
+        for (; i < data.length - 2; i += 3) {
+            var c = (data[i] << 16) | (data[i + 1] << 8) | (data[i + 2]);
+            out += this._encodeByte((c >>> 3 * 6) & 63);
+            out += this._encodeByte((c >>> 2 * 6) & 63);
+            out += this._encodeByte((c >>> 1 * 6) & 63);
+            out += this._encodeByte((c >>> 0 * 6) & 63);
+        }
+        var left = data.length - i;
+        if (left > 0) {
+            var c = (data[i] << 16) | (left === 2 ? data[i + 1] << 8 : 0);
+            out += this._encodeByte((c >>> 3 * 6) & 63);
+            out += this._encodeByte((c >>> 2 * 6) & 63);
+            if (left === 2) {
+                out += this._encodeByte((c >>> 1 * 6) & 63);
+            }
+            else {
+                out += this._paddingCharacter || "";
+            }
+            out += this._paddingCharacter || "";
+        }
+        return out;
+    };
+    Coder.prototype.maxDecodedLength = function (length) {
+        if (!this._paddingCharacter) {
+            return (length * 6 + 7) / 8 | 0;
+        }
+        return length / 4 * 3 | 0;
+    };
+    Coder.prototype.decodedLength = function (s) {
+        return this.maxDecodedLength(s.length - this._getPaddingLength(s));
+    };
+    Coder.prototype.decode = function (s) {
+        if (s.length === 0) {
+            return new Uint8Array(0);
+        }
+        var paddingLength = this._getPaddingLength(s);
+        var length = s.length - paddingLength;
+        var out = new Uint8Array(this.maxDecodedLength(length));
+        var op = 0;
+        var i = 0;
+        var haveBad = 0;
+        var v0 = 0, v1 = 0, v2 = 0, v3 = 0;
+        for (; i < length - 4; i += 4) {
+            v0 = this._decodeChar(s.charCodeAt(i + 0));
+            v1 = this._decodeChar(s.charCodeAt(i + 1));
+            v2 = this._decodeChar(s.charCodeAt(i + 2));
+            v3 = this._decodeChar(s.charCodeAt(i + 3));
+            out[op++] = (v0 << 2) | (v1 >>> 4);
+            out[op++] = (v1 << 4) | (v2 >>> 2);
+            out[op++] = (v2 << 6) | v3;
+            haveBad |= v0 & INVALID_BYTE;
+            haveBad |= v1 & INVALID_BYTE;
+            haveBad |= v2 & INVALID_BYTE;
+            haveBad |= v3 & INVALID_BYTE;
+        }
+        if (i < length - 1) {
+            v0 = this._decodeChar(s.charCodeAt(i));
+            v1 = this._decodeChar(s.charCodeAt(i + 1));
+            out[op++] = (v0 << 2) | (v1 >>> 4);
+            haveBad |= v0 & INVALID_BYTE;
+            haveBad |= v1 & INVALID_BYTE;
+        }
+        if (i < length - 2) {
+            v2 = this._decodeChar(s.charCodeAt(i + 2));
+            out[op++] = (v1 << 4) | (v2 >>> 2);
+            haveBad |= v2 & INVALID_BYTE;
+        }
+        if (i < length - 3) {
+            v3 = this._decodeChar(s.charCodeAt(i + 3));
+            out[op++] = (v2 << 6) | v3;
+            haveBad |= v3 & INVALID_BYTE;
+        }
+        if (haveBad !== 0) {
+            throw new Error("Base64Coder: incorrect characters for decoding");
+        }
+        return out;
+    };
+    // Standard encoding have the following encoded/decoded ranges,
+    // which we need to convert between.
+    //
+    // ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789  +   /
+    // Index:   0 - 25                    26 - 51              52 - 61   62  63
+    // ASCII:  65 - 90                    97 - 122             48 - 57   43  47
+    //
+    // Encode 6 bits in b into a new character.
+    Coder.prototype._encodeByte = function (b) {
+        // Encoding uses constant time operations as follows:
+        //
+        // 1. Define comparison of A with B using (A - B) >>> 8:
+        //          if A > B, then result is positive integer
+        //          if A <= B, then result is 0
+        //
+        // 2. Define selection of C or 0 using bitwise AND: X & C:
+        //          if X == 0, then result is 0
+        //          if X != 0, then result is C
+        //
+        // 3. Start with the smallest comparison (b >= 0), which is always
+        //    true, so set the result to the starting ASCII value (65).
+        //
+        // 4. Continue comparing b to higher ASCII values, and selecting
+        //    zero if comparison isn't true, otherwise selecting a value
+        //    to add to result, which:
+        //
+        //          a) undoes the previous addition
+        //          b) provides new value to add
+        //
+        var result = b;
+        // b >= 0
+        result += 65;
+        // b > 25
+        result += ((25 - b) >>> 8) & ((0 - 65) - 26 + 97);
+        // b > 51
+        result += ((51 - b) >>> 8) & ((26 - 97) - 52 + 48);
+        // b > 61
+        result += ((61 - b) >>> 8) & ((52 - 48) - 62 + 43);
+        // b > 62
+        result += ((62 - b) >>> 8) & ((62 - 43) - 63 + 47);
+        return String.fromCharCode(result);
+    };
+    // Decode a character code into a byte.
+    // Must return 256 if character is out of alphabet range.
+    Coder.prototype._decodeChar = function (c) {
+        // Decoding works similar to encoding: using the same comparison
+        // function, but now it works on ranges: result is always incremented
+        // by value, but this value becomes zero if the range is not
+        // satisfied.
+        //
+        // Decoding starts with invalid value, 256, which is then
+        // subtracted when the range is satisfied. If none of the ranges
+        // apply, the function returns 256, which is then checked by
+        // the caller to throw error.
+        var result = INVALID_BYTE; // start with invalid character
+        // c == 43 (c > 42 and c < 44)
+        result += (((42 - c) & (c - 44)) >>> 8) & (-INVALID_BYTE + c - 43 + 62);
+        // c == 47 (c > 46 and c < 48)
+        result += (((46 - c) & (c - 48)) >>> 8) & (-INVALID_BYTE + c - 47 + 63);
+        // c > 47 and c < 58
+        result += (((47 - c) & (c - 58)) >>> 8) & (-INVALID_BYTE + c - 48 + 52);
+        // c > 64 and c < 91
+        result += (((64 - c) & (c - 91)) >>> 8) & (-INVALID_BYTE + c - 65 + 0);
+        // c > 96 and c < 123
+        result += (((96 - c) & (c - 123)) >>> 8) & (-INVALID_BYTE + c - 97 + 26);
+        return result;
+    };
+    Coder.prototype._getPaddingLength = function (s) {
+        var paddingLength = 0;
+        if (this._paddingCharacter) {
+            for (var i = s.length - 1; i >= 0; i--) {
+                if (s[i] !== this._paddingCharacter) {
+                    break;
+                }
+                paddingLength++;
+            }
+            if (s.length < 4 || paddingLength > 2) {
+                throw new Error("Base64Coder: incorrect padding");
+            }
+        }
+        return paddingLength;
+    };
+    return Coder;
+}());
+exports.Coder = Coder;
+var stdCoder = new Coder();
+function encode(data) {
+    return stdCoder.encode(data);
+}
+exports.encode = encode;
+function decode(s) {
+    return stdCoder.decode(s);
+}
+exports.decode = decode;
+/**
+ * Implements URL-safe Base64 encoding.
+ * (Same as Base64, but '+' is replaced with '-', and '/' with '_').
+ *
+ * Operates in constant time.
+ */
+var URLSafeCoder = /** @class */ (function (_super) {
+    __extends(URLSafeCoder, _super);
+    function URLSafeCoder() {
+        return _super !== null && _super.apply(this, arguments) || this;
+    }
+    // URL-safe encoding have the following encoded/decoded ranges:
+    //
+    // ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789  -   _
+    // Index:   0 - 25                    26 - 51              52 - 61   62  63
+    // ASCII:  65 - 90                    97 - 122             48 - 57   45  95
+    //
+    URLSafeCoder.prototype._encodeByte = function (b) {
+        var result = b;
+        // b >= 0
+        result += 65;
+        // b > 25
+        result += ((25 - b) >>> 8) & ((0 - 65) - 26 + 97);
+        // b > 51
+        result += ((51 - b) >>> 8) & ((26 - 97) - 52 + 48);
+        // b > 61
+        result += ((61 - b) >>> 8) & ((52 - 48) - 62 + 45);
+        // b > 62
+        result += ((62 - b) >>> 8) & ((62 - 45) - 63 + 95);
+        return String.fromCharCode(result);
+    };
+    URLSafeCoder.prototype._decodeChar = function (c) {
+        var result = INVALID_BYTE;
+        // c == 45 (c > 44 and c < 46)
+        result += (((44 - c) & (c - 46)) >>> 8) & (-INVALID_BYTE + c - 45 + 62);
+        // c == 95 (c > 94 and c < 96)
+        result += (((94 - c) & (c - 96)) >>> 8) & (-INVALID_BYTE + c - 95 + 63);
+        // c > 47 and c < 58
+        result += (((47 - c) & (c - 58)) >>> 8) & (-INVALID_BYTE + c - 48 + 52);
+        // c > 64 and c < 91
+        result += (((64 - c) & (c - 91)) >>> 8) & (-INVALID_BYTE + c - 65 + 0);
+        // c > 96 and c < 123
+        result += (((96 - c) & (c - 123)) >>> 8) & (-INVALID_BYTE + c - 97 + 26);
+        return result;
+    };
+    return URLSafeCoder;
+}(Coder));
+exports.URLSafeCoder = URLSafeCoder;
+var urlSafeCoder = new URLSafeCoder();
+function encodeURLSafe(data) {
+    return urlSafeCoder.encode(data);
+}
+exports.encodeURLSafe = encodeURLSafe;
+function decodeURLSafe(s) {
+    return urlSafeCoder.decode(s);
+}
+exports.decodeURLSafe = decodeURLSafe;
+exports.encodedLength = function (length) {
+    return stdCoder.encodedLength(length);
+};
+exports.maxDecodedLength = function (length) {
+    return stdCoder.maxDecodedLength(length);
+};
+exports.decodedLength = function (s) {
+    return stdCoder.decodedLength(s);
+};
+
+
+/***/ },
+
+/***/ 978
+(__unused_webpack_module, exports) {
+
+"use strict";
+var __webpack_unused_export__;
+
+// Copyright (C) 2016 Dmitry Chestnykh
+// MIT License. See LICENSE file for details.
+__webpack_unused_export__ = ({ value: true });
+/**
+ * Package utf8 implements UTF-8 encoding and decoding.
+ */
+var INVALID_UTF16 = "utf8: invalid string";
+var INVALID_UTF8 = "utf8: invalid source encoding";
+/**
+ * Encodes the given string into UTF-8 byte array.
+ * Throws if the source string has invalid UTF-16 encoding.
+ */
+function encode(s) {
+    // Calculate result length and allocate output array.
+    // encodedLength() also validates string and throws errors,
+    // so we don't need repeat validation here.
+    var arr = new Uint8Array(encodedLength(s));
+    var pos = 0;
+    for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c < 0x80) {
+            arr[pos++] = c;
+        }
+        else if (c < 0x800) {
+            arr[pos++] = 0xc0 | c >> 6;
+            arr[pos++] = 0x80 | c & 0x3f;
+        }
+        else if (c < 0xd800) {
+            arr[pos++] = 0xe0 | c >> 12;
+            arr[pos++] = 0x80 | (c >> 6) & 0x3f;
+            arr[pos++] = 0x80 | c & 0x3f;
+        }
+        else {
+            i++; // get one more character
+            c = (c & 0x3ff) << 10;
+            c |= s.charCodeAt(i) & 0x3ff;
+            c += 0x10000;
+            arr[pos++] = 0xf0 | c >> 18;
+            arr[pos++] = 0x80 | (c >> 12) & 0x3f;
+            arr[pos++] = 0x80 | (c >> 6) & 0x3f;
+            arr[pos++] = 0x80 | c & 0x3f;
+        }
+    }
+    return arr;
+}
+__webpack_unused_export__ = encode;
+/**
+ * Returns the number of bytes required to encode the given string into UTF-8.
+ * Throws if the source string has invalid UTF-16 encoding.
+ */
+function encodedLength(s) {
+    var result = 0;
+    for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c < 0x80) {
+            result += 1;
+        }
+        else if (c < 0x800) {
+            result += 2;
+        }
+        else if (c < 0xd800) {
+            result += 3;
+        }
+        else if (c <= 0xdfff) {
+            if (i >= s.length - 1) {
+                throw new Error(INVALID_UTF16);
+            }
+            i++; // "eat" next character
+            result += 4;
+        }
+        else {
+            throw new Error(INVALID_UTF16);
+        }
+    }
+    return result;
+}
+__webpack_unused_export__ = encodedLength;
+/**
+ * Decodes the given byte array from UTF-8 into a string.
+ * Throws if encoding is invalid.
+ */
+function decode(arr) {
+    var chars = [];
+    for (var i = 0; i < arr.length; i++) {
+        var b = arr[i];
+        if (b & 0x80) {
+            var min = void 0;
+            if (b < 0xe0) {
+                // Need 1 more byte.
+                if (i >= arr.length) {
+                    throw new Error(INVALID_UTF8);
+                }
+                var n1 = arr[++i];
+                if ((n1 & 0xc0) !== 0x80) {
+                    throw new Error(INVALID_UTF8);
+                }
+                b = (b & 0x1f) << 6 | (n1 & 0x3f);
+                min = 0x80;
+            }
+            else if (b < 0xf0) {
+                // Need 2 more bytes.
+                if (i >= arr.length - 1) {
+                    throw new Error(INVALID_UTF8);
+                }
+                var n1 = arr[++i];
+                var n2 = arr[++i];
+                if ((n1 & 0xc0) !== 0x80 || (n2 & 0xc0) !== 0x80) {
+                    throw new Error(INVALID_UTF8);
+                }
+                b = (b & 0x0f) << 12 | (n1 & 0x3f) << 6 | (n2 & 0x3f);
+                min = 0x800;
+            }
+            else if (b < 0xf8) {
+                // Need 3 more bytes.
+                if (i >= arr.length - 2) {
+                    throw new Error(INVALID_UTF8);
+                }
+                var n1 = arr[++i];
+                var n2 = arr[++i];
+                var n3 = arr[++i];
+                if ((n1 & 0xc0) !== 0x80 || (n2 & 0xc0) !== 0x80 || (n3 & 0xc0) !== 0x80) {
+                    throw new Error(INVALID_UTF8);
+                }
+                b = (b & 0x0f) << 18 | (n1 & 0x3f) << 12 | (n2 & 0x3f) << 6 | (n3 & 0x3f);
+                min = 0x10000;
+            }
+            else {
+                throw new Error(INVALID_UTF8);
+            }
+            if (b < min || (b >= 0xd800 && b <= 0xdfff)) {
+                throw new Error(INVALID_UTF8);
+            }
+            if (b >= 0x10000) {
+                // Surrogate pair.
+                if (b > 0x10ffff) {
+                    throw new Error(INVALID_UTF8);
+                }
+                b -= 0x10000;
+                chars.push(String.fromCharCode(0xd800 | (b >> 10)));
+                b = 0xdc00 | (b & 0x3ff);
+            }
+        }
+        chars.push(String.fromCharCode(b));
+    }
+    return chars.join("");
+}
+exports.D4 = decode;
+
+
+/***/ },
+
+/***/ 721
+(module, __unused_webpack_exports, __nested_webpack_require_16377__) {
+
+// required so we don't have to do require('pusher').default etc.
+module.exports = __nested_webpack_require_16377__(207)["default"];
+
+
+/***/ },
+
+/***/ 207
+(__unused_webpack_module, __webpack_exports__, __nested_webpack_require_16590__) {
+
+"use strict";
+
+// EXPORTS
+__nested_webpack_require_16590__.d(__webpack_exports__, {
+  "default": () => (/* binding */ pusher)
+});
+
+;// ./src/runtimes/web/dom/script_receiver_factory.ts
+class ScriptReceiverFactory {
+    constructor(prefix, name) {
+        this.lastId = 0;
+        this.prefix = prefix;
+        this.name = name;
+    }
+    create(callback) {
+        this.lastId++;
+        var number = this.lastId;
+        var id = this.prefix + number;
+        var name = this.name + '[' + number + ']';
+        var called = false;
+        var callbackWrapper = function () {
+            if (!called) {
+                callback.apply(null, arguments);
+                called = true;
+            }
+        };
+        this[number] = callbackWrapper;
+        return { number: number, id: id, name: name, callback: callbackWrapper };
+    }
+    remove(receiver) {
+        delete this[receiver.number];
+    }
+}
+var ScriptReceivers = new ScriptReceiverFactory('_pusher_script_', 'Pusher.ScriptReceivers');
+
+;// ./src/core/defaults.ts
+var Defaults = {
+    VERSION: "8.6.0",
+    PROTOCOL: 7,
+    wsPort: 80,
+    wssPort: 443,
+    wsPath: '',
+    httpHost: 'sockjs.pusher.com',
+    httpPort: 80,
+    httpsPort: 443,
+    httpPath: '/pusher',
+    stats_host: 'stats.pusher.com',
+    authEndpoint: '/pusher/auth',
+    authTransport: 'ajax',
+    activityTimeout: 120000,
+    pongTimeout: 30000,
+    unavailableTimeout: 10000,
+    userAuthentication: {
+        endpoint: '/pusher/user-auth',
+        transport: 'ajax',
+    },
+    channelAuthorization: {
+        endpoint: '/pusher/auth',
+        transport: 'ajax',
+    },
+    cdn_http: "http://js.pusher.com",
+    cdn_https: "https://js.pusher.com",
+    dependency_suffix: "",
+};
+/* harmony default export */ const defaults = (Defaults);
+
+;// ./src/runtimes/web/dom/dependency_loader.ts
+
+
+class DependencyLoader {
+    constructor(options) {
+        this.options = options;
+        this.receivers = options.receivers || ScriptReceivers;
+        this.loading = {};
+    }
+    load(name, options, callback) {
+        var self = this;
+        if (self.loading[name] && self.loading[name].length > 0) {
+            self.loading[name].push(callback);
+        }
+        else {
+            self.loading[name] = [callback];
+            var request = runtime.createScriptRequest(self.getPath(name, options));
+            var receiver = self.receivers.create(function (error) {
+                self.receivers.remove(receiver);
+                if (self.loading[name]) {
+                    var callbacks = self.loading[name];
+                    delete self.loading[name];
+                    var successCallback = function (wasSuccessful) {
+                        if (!wasSuccessful) {
+                            request.cleanup();
+                        }
+                    };
+                    for (var i = 0; i < callbacks.length; i++) {
+                        callbacks[i](error, successCallback);
+                    }
+                }
+            });
+            request.send(receiver);
+        }
+    }
+    getRoot(options) {
+        var cdn;
+        var protocol = runtime.getDocument().location.protocol;
+        if ((options && options.useTLS) || protocol === 'https:') {
+            cdn = this.options.cdn_https;
+        }
+        else {
+            cdn = this.options.cdn_http;
+        }
+        return cdn.replace(/\/*$/, '') + '/' + this.options.version;
+    }
+    getPath(name, options) {
+        return this.getRoot(options) + '/' + name + this.options.suffix + '.js';
+    }
+}
+
+;// ./src/runtimes/web/dom/dependencies.ts
+
+
+
+var DependenciesReceivers = new ScriptReceiverFactory('_pusher_dependencies', 'Pusher.DependenciesReceivers');
+var Dependencies = new DependencyLoader({
+    cdn_http: defaults.cdn_http,
+    cdn_https: defaults.cdn_https,
+    version: defaults.VERSION,
+    suffix: defaults.dependency_suffix,
+    receivers: DependenciesReceivers,
+});
+
+;// ./src/core/utils/url_store.ts
+const urlStore = {
+    baseUrl: 'https://pusher.com',
+    urls: {
+        authenticationEndpoint: {
+            path: '/docs/channels/server_api/authenticating_users',
+        },
+        authorizationEndpoint: {
+            path: '/docs/channels/server_api/authorizing-users/',
+        },
+        javascriptQuickStart: {
+            path: '/docs/javascript_quick_start',
+        },
+        triggeringClientEvents: {
+            path: '/docs/client_api_guide/client_events#trigger-events',
+        },
+        encryptedChannelSupport: {
+            fullUrl: 'https://github.com/pusher/pusher-js/tree/cc491015371a4bde5743d1c87a0fbac0feb53195#encrypted-channel-support',
+        },
+    },
+};
+const buildLogSuffix = function (key) {
+    const urlPrefix = 'See:';
+    const urlObj = urlStore.urls[key];
+    if (!urlObj)
+        return '';
+    let url;
+    if (urlObj.fullUrl) {
+        url = urlObj.fullUrl;
+    }
+    else if (urlObj.path) {
+        url = urlStore.baseUrl + urlObj.path;
+    }
+    if (!url)
+        return '';
+    return `${urlPrefix} ${url}`;
+};
+/* harmony default export */ const url_store = ({ buildLogSuffix });
+
+;// ./src/core/auth/options.ts
+var AuthRequestType;
+(function (AuthRequestType) {
+    AuthRequestType["UserAuthentication"] = "user-authentication";
+    AuthRequestType["ChannelAuthorization"] = "channel-authorization";
+})(AuthRequestType || (AuthRequestType = {}));
+
+;// ./src/core/errors.ts
+class BadEventName extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class BadChannelName extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class RequestTimedOut extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class TransportPriorityTooLow extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class TransportClosed extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class UnsupportedFeature extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class UnsupportedTransport extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class UnsupportedStrategy extends Error {
+    constructor(msg) {
+        super(msg);
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+class HTTPAuthError extends Error {
+    constructor(status, msg) {
+        super(msg);
+        this.status = status;
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+
+;// ./src/runtimes/isomorphic/auth/xhr_auth.ts
+
+
+
+
+const ajax = function (context, query, authOptions, authRequestType, callback) {
+    const xhr = runtime.createXHR();
+    xhr.open('POST', authOptions.endpoint, true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    for (var headerName in authOptions.headers) {
+        xhr.setRequestHeader(headerName, authOptions.headers[headerName]);
+    }
+    if (authOptions.headersProvider != null) {
+        let dynamicHeaders = authOptions.headersProvider();
+        for (var headerName in dynamicHeaders) {
+            xhr.setRequestHeader(headerName, dynamicHeaders[headerName]);
+        }
+    }
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                let data;
+                let parsed = false;
+                try {
+                    data = JSON.parse(xhr.responseText);
+                    parsed = true;
+                }
+                catch (e) {
+                    callback(new HTTPAuthError(200, `JSON returned from ${authRequestType.toString()} endpoint was invalid, yet status code was 200. Data was: ${xhr.responseText}`), null);
+                }
+                if (parsed) {
+                    callback(null, data);
+                }
+            }
+            else {
+                let suffix = '';
+                switch (authRequestType) {
+                    case AuthRequestType.UserAuthentication:
+                        suffix = url_store.buildLogSuffix('authenticationEndpoint');
+                        break;
+                    case AuthRequestType.ChannelAuthorization:
+                        suffix = `Clients must be authorized to join private or presence channels. ${url_store.buildLogSuffix('authorizationEndpoint')}`;
+                        break;
+                }
+                callback(new HTTPAuthError(xhr.status, `Unable to retrieve auth string from ${authRequestType.toString()} endpoint - ` +
+                    `received status: ${xhr.status} from ${authOptions.endpoint}. ${suffix}`), null);
+            }
+        }
+    };
+    xhr.send(query);
+    return xhr;
+};
+/* harmony default export */ const xhr_auth = (ajax);
+
+;// ./src/core/base64.ts
+function encode(s) {
+    return btoa(utob(s));
+}
+var fromCharCode = String.fromCharCode;
+var b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+var b64tab = {};
+for (var i = 0, l = b64chars.length; i < l; i++) {
+    b64tab[b64chars.charAt(i)] = i;
+}
+var cb_utob = function (c) {
+    var cc = c.charCodeAt(0);
+    return cc < 0x80
+        ? c
+        : cc < 0x800
+            ? fromCharCode(0xc0 | (cc >>> 6)) + fromCharCode(0x80 | (cc & 0x3f))
+            : fromCharCode(0xe0 | ((cc >>> 12) & 0x0f)) +
+                fromCharCode(0x80 | ((cc >>> 6) & 0x3f)) +
+                fromCharCode(0x80 | (cc & 0x3f));
+};
+var utob = function (u) {
+    return u.replace(/[^\x00-\x7F]/g, cb_utob);
+};
+var cb_encode = function (ccc) {
+    var padlen = [0, 2, 1][ccc.length % 3];
+    var ord = (ccc.charCodeAt(0) << 16) |
+        ((ccc.length > 1 ? ccc.charCodeAt(1) : 0) << 8) |
+        (ccc.length > 2 ? ccc.charCodeAt(2) : 0);
+    var chars = [
+        b64chars.charAt(ord >>> 18),
+        b64chars.charAt((ord >>> 12) & 63),
+        padlen >= 2 ? '=' : b64chars.charAt((ord >>> 6) & 63),
+        padlen >= 1 ? '=' : b64chars.charAt(ord & 63),
+    ];
+    return chars.join('');
+};
+var btoa = (typeof window !== 'undefined' && window.btoa) ||
+    function (b) {
+        return b.replace(/[\s\S]{1,3}/g, cb_encode);
+    };
+
+;// ./src/core/utils/timers/abstract_timer.ts
+class Timer {
+    constructor(set, clear, delay, callback) {
+        this.clear = clear;
+        this.timer = set(() => {
+            if (this.timer) {
+                this.timer = callback(this.timer);
+            }
+        }, delay);
+    }
+    isRunning() {
+        return this.timer !== null;
+    }
+    ensureAborted() {
+        if (this.timer) {
+            this.clear(this.timer);
+            this.timer = null;
+        }
+    }
+}
+/* harmony default export */ const abstract_timer = (Timer);
+
+;// ./src/core/utils/timers/index.ts
+
+function timers_clearTimeout(timer) {
+    window.clearTimeout(timer);
+}
+function timers_clearInterval(timer) {
+    window.clearInterval(timer);
+}
+class OneOffTimer extends abstract_timer {
+    constructor(delay, callback) {
+        super(setTimeout, timers_clearTimeout, delay, function (timer) {
+            callback();
+            return null;
+        });
+    }
+}
+class PeriodicTimer extends abstract_timer {
+    constructor(delay, callback) {
+        super(setInterval, timers_clearInterval, delay, function (timer) {
+            callback();
+            return timer;
+        });
+    }
+}
+
+;// ./src/core/util.ts
+
+var Util = {
+    now() {
+        if (Date.now) {
+            return Date.now();
+        }
+        else {
+            return new Date().valueOf();
+        }
+    },
+    defer(callback) {
+        return new OneOffTimer(0, callback);
+    },
+    method(name, ...args) {
+        var boundArguments = Array.prototype.slice.call(arguments, 1);
+        return function (object) {
+            return object[name].apply(object, boundArguments.concat(arguments));
+        };
+    },
+};
+/* harmony default export */ const util = (Util);
+
+;// ./src/core/utils/collections.ts
+
+
+function extend(target, ...sources) {
+    for (var i = 0; i < sources.length; i++) {
+        var extensions = sources[i];
+        for (var property in extensions) {
+            if (property === '__proto__' ||
+                property === 'constructor' ||
+                property === 'prototype') {
+                continue;
+            }
+            if (extensions[property] &&
+                extensions[property].constructor &&
+                extensions[property].constructor === Object) {
+                target[property] = extend(target[property] || {}, extensions[property]);
+            }
+            else {
+                target[property] = extensions[property];
+            }
+        }
+    }
+    return target;
+}
+function stringify() {
+    var m = ['Pusher'];
+    for (var i = 0; i < arguments.length; i++) {
+        if (typeof arguments[i] === 'string') {
+            m.push(arguments[i]);
+        }
+        else {
+            m.push(safeJSONStringify(arguments[i]));
+        }
+    }
+    return m.join(' : ');
+}
+function arrayIndexOf(array, item) {
+    var nativeIndexOf = Array.prototype.indexOf;
+    if (array === null) {
+        return -1;
+    }
+    if (nativeIndexOf && array.indexOf === nativeIndexOf) {
+        return array.indexOf(item);
+    }
+    for (var i = 0, l = array.length; i < l; i++) {
+        if (array[i] === item) {
+            return i;
+        }
+    }
+    return -1;
+}
+function objectApply(object, f) {
+    for (var key in object) {
+        if (Object.prototype.hasOwnProperty.call(object, key)) {
+            f(object[key], key, object);
+        }
+    }
+}
+function keys(object) {
+    var keys = [];
+    objectApply(object, function (_, key) {
+        keys.push(key);
+    });
+    return keys;
+}
+function values(object) {
+    var values = [];
+    objectApply(object, function (value) {
+        values.push(value);
+    });
+    return values;
+}
+function apply(array, f, context) {
+    for (var i = 0; i < array.length; i++) {
+        f.call(context || window, array[i], i, array);
+    }
+}
+function map(array, f) {
+    var result = [];
+    for (var i = 0; i < array.length; i++) {
+        result.push(f(array[i], i, array, result));
+    }
+    return result;
+}
+function mapObject(object, f) {
+    var result = {};
+    objectApply(object, function (value, key) {
+        result[key] = f(value);
+    });
+    return result;
+}
+function filter(array, test) {
+    test =
+        test ||
+            function (value) {
+                return !!value;
+            };
+    var result = [];
+    for (var i = 0; i < array.length; i++) {
+        if (test(array[i], i, array, result)) {
+            result.push(array[i]);
+        }
+    }
+    return result;
+}
+function filterObject(object, test) {
+    var result = {};
+    objectApply(object, function (value, key) {
+        if ((test && test(value, key, object, result)) || Boolean(value)) {
+            result[key] = value;
+        }
+    });
+    return result;
+}
+function flatten(object) {
+    var result = [];
+    objectApply(object, function (value, key) {
+        result.push([key, value]);
+    });
+    return result;
+}
+function any(array, test) {
+    for (var i = 0; i < array.length; i++) {
+        if (test(array[i], i, array)) {
+            return true;
+        }
+    }
+    return false;
+}
+function collections_all(array, test) {
+    for (var i = 0; i < array.length; i++) {
+        if (!test(array[i], i, array)) {
+            return false;
+        }
+    }
+    return true;
+}
+function encodeParamsObject(data) {
+    return mapObject(data, function (value) {
+        if (value === null) {
+            return '';
+        }
+        if (typeof value === 'object') {
+            value = safeJSONStringify(value);
+        }
+        return encodeURIComponent(encode(value.toString()));
+    });
+}
+function buildQueryString(data) {
+    var params = filterObject(data, function (value) {
+        return value !== undefined;
+    });
+    var query = map(flatten(encodeParamsObject(params)), util.method('join', '=')).join('&');
+    return query;
+}
+function decycleObject(object) {
+    var objects = [], paths = [];
+    return (function derez(value, path) {
+        var i, name, nu;
+        switch (typeof value) {
+            case 'object':
+                if (!value) {
+                    return null;
+                }
+                for (i = 0; i < objects.length; i += 1) {
+                    if (objects[i] === value) {
+                        return { $ref: paths[i] };
+                    }
+                }
+                objects.push(value);
+                paths.push(path);
+                if (Object.prototype.toString.apply(value) === '[object Array]') {
+                    nu = [];
+                    for (i = 0; i < value.length; i += 1) {
+                        nu[i] = derez(value[i], path + '[' + i + ']');
+                    }
+                }
+                else {
+                    nu = {};
+                    for (name in value) {
+                        if (Object.prototype.hasOwnProperty.call(value, name)) {
+                            nu[name] = derez(value[name], path + '[' + JSON.stringify(name) + ']');
+                        }
+                    }
+                }
+                return nu;
+            case 'number':
+            case 'string':
+            case 'boolean':
+                return value;
+        }
+    })(object, '$');
+}
+function safeJSONStringify(source) {
+    try {
+        return JSON.stringify(source);
+    }
+    catch (e) {
+        return JSON.stringify(decycleObject(source));
+    }
+}
+
+;// ./src/core/logger.ts
+
+
+class Logger {
+    constructor() {
+        this.globalLog = (message) => {
+            if (window.console && window.console.log) {
+                window.console.log(message);
+            }
+        };
+    }
+    debug(...args) {
+        this.log(this.globalLog, args);
+    }
+    warn(...args) {
+        this.log(this.globalLogWarn, args);
+    }
+    error(...args) {
+        this.log(this.globalLogError, args);
+    }
+    globalLogWarn(message) {
+        if (window.console && window.console.warn) {
+            window.console.warn(message);
+        }
+        else {
+            this.globalLog(message);
+        }
+    }
+    globalLogError(message) {
+        if (window.console && window.console.error) {
+            window.console.error(message);
+        }
+        else {
+            this.globalLogWarn(message);
+        }
+    }
+    log(defaultLoggingFunction, ...args) {
+        var message = stringify.apply(this, arguments);
+        if (pusher.log) {
+            pusher.log(message);
+        }
+        else if (pusher.logToConsole) {
+            const log = defaultLoggingFunction.bind(this);
+            log(message);
+        }
+    }
+}
+/* harmony default export */ const logger = (new Logger());
+
+;// ./src/runtimes/web/auth/jsonp_auth.ts
+
+var jsonp = function (context, query, authOptions, authRequestType, callback) {
+    if (authOptions.headers !== undefined ||
+        authOptions.headersProvider != null) {
+        logger.warn(`To send headers with the ${authRequestType.toString()} request, you must use AJAX, rather than JSONP.`);
+    }
+    var callbackName = context.nextAuthCallbackID.toString();
+    context.nextAuthCallbackID++;
+    var document = context.getDocument();
+    var script = document.createElement('script');
+    context.auth_callbacks[callbackName] = function (data) {
+        callback(null, data);
+    };
+    var callback_name = "Pusher.auth_callbacks['" + callbackName + "']";
+    script.src =
+        authOptions.endpoint +
+            '?callback=' +
+            encodeURIComponent(callback_name) +
+            '&' +
+            query;
+    var head = document.getElementsByTagName('head')[0] || document.documentElement;
+    head.insertBefore(script, head.firstChild);
+};
+/* harmony default export */ const jsonp_auth = (jsonp);
+
+;// ./src/runtimes/web/dom/script_request.ts
+class ScriptRequest {
+    constructor(src) {
+        this.src = src;
+    }
+    send(receiver) {
+        var self = this;
+        var errorString = 'Error loading ' + self.src;
+        self.script = document.createElement('script');
+        self.script.id = receiver.id;
+        self.script.src = self.src;
+        self.script.type = 'text/javascript';
+        self.script.charset = 'UTF-8';
+        if (self.script.addEventListener) {
+            self.script.onerror = function () {
+                receiver.callback(errorString);
+            };
+            self.script.onload = function () {
+                receiver.callback(null);
+            };
+        }
+        else {
+            self.script.onreadystatechange = function () {
+                if (self.script.readyState === 'loaded' ||
+                    self.script.readyState === 'complete') {
+                    receiver.callback(null);
+                }
+            };
+        }
+        if (self.script.async === undefined &&
+            document.attachEvent &&
+            /opera/i.test(navigator.userAgent)) {
+            self.errorScript = document.createElement('script');
+            self.errorScript.id = receiver.id + '_error';
+            self.errorScript.text = receiver.name + "('" + errorString + "');";
+            self.script.async = self.errorScript.async = false;
+        }
+        else {
+            self.script.async = true;
+        }
+        var head = document.getElementsByTagName('head')[0];
+        head.insertBefore(self.script, head.firstChild);
+        if (self.errorScript) {
+            head.insertBefore(self.errorScript, self.script.nextSibling);
+        }
+    }
+    cleanup() {
+        if (this.script) {
+            this.script.onload = this.script.onerror = null;
+            this.script.onreadystatechange = null;
+        }
+        if (this.script && this.script.parentNode) {
+            this.script.parentNode.removeChild(this.script);
+        }
+        if (this.errorScript && this.errorScript.parentNode) {
+            this.errorScript.parentNode.removeChild(this.errorScript);
+        }
+        this.script = null;
+        this.errorScript = null;
+    }
+}
+
+;// ./src/runtimes/web/dom/jsonp_request.ts
+
+
+class JSONPRequest {
+    constructor(url, data) {
+        this.url = url;
+        this.data = data;
+    }
+    send(receiver) {
+        if (this.request) {
+            return;
+        }
+        var query = buildQueryString(this.data);
+        var url = this.url + '/' + receiver.number + '?' + query;
+        this.request = runtime.createScriptRequest(url);
+        this.request.send(receiver);
+    }
+    cleanup() {
+        if (this.request) {
+            this.request.cleanup();
+        }
+    }
+}
+
+;// ./src/runtimes/web/timeline/jsonp_timeline.ts
+
+
+var getAgent = function (sender, useTLS) {
+    return function (data, callback) {
+        var scheme = 'http' + (useTLS ? 's' : '') + '://';
+        var url = scheme + (sender.host || sender.options.host) + sender.options.path;
+        var request = runtime.createJSONPRequest(url, data);
+        var receiver = runtime.ScriptReceivers.create(function (error, result) {
+            ScriptReceivers.remove(receiver);
+            request.cleanup();
+            if (result && result.host) {
+                sender.host = result.host;
+            }
+            if (callback) {
+                callback(error, result);
+            }
+        });
+        request.send(receiver);
+    };
+};
+var jsonp_timeline_jsonp = {
+    name: 'jsonp',
+    getAgent,
+};
+/* harmony default export */ const jsonp_timeline = (jsonp_timeline_jsonp);
+
+;// ./src/core/transports/url_schemes.ts
+
+function getGenericURL(baseScheme, params, path) {
+    var scheme = baseScheme + (params.useTLS ? 's' : '');
+    var host = params.useTLS ? params.hostTLS : params.hostNonTLS;
+    return scheme + '://' + host + path;
+}
+function getGenericPath(key, queryString) {
+    var path = '/app/' + key;
+    var query = '?protocol=' +
+        defaults.PROTOCOL +
+        '&client=js' +
+        '&version=' +
+        defaults.VERSION +
+        (queryString ? '&' + queryString : '');
+    return path + query;
+}
+var ws = {
+    getInitial: function (key, params) {
+        var path = (params.httpPath || '') + getGenericPath(key, 'flash=false');
+        return getGenericURL('ws', params, path);
+    },
+};
+var http = {
+    getInitial: function (key, params) {
+        var path = (params.httpPath || '/pusher') + getGenericPath(key);
+        return getGenericURL('http', params, path);
+    },
+};
+var sockjs = {
+    getInitial: function (key, params) {
+        return getGenericURL('http', params, params.httpPath || '/pusher');
+    },
+    getPath: function (key, params) {
+        return getGenericPath(key);
+    },
+};
+
+;// ./src/core/events/callback_registry.ts
+
+class CallbackRegistry {
+    constructor() {
+        this._callbacks = {};
+    }
+    get(name) {
+        return this._callbacks[prefix(name)];
+    }
+    add(name, callback, context) {
+        var prefixedEventName = prefix(name);
+        this._callbacks[prefixedEventName] =
+            this._callbacks[prefixedEventName] || [];
+        this._callbacks[prefixedEventName].push({
+            fn: callback,
+            context: context,
+        });
+    }
+    remove(name, callback, context) {
+        if (!name && !callback && !context) {
+            this._callbacks = {};
+            return;
+        }
+        var names = name ? [prefix(name)] : keys(this._callbacks);
+        if (callback || context) {
+            this.removeCallback(names, callback, context);
+        }
+        else {
+            this.removeAllCallbacks(names);
+        }
+    }
+    removeCallback(names, callback, context) {
+        apply(names, function (name) {
+            this._callbacks[name] = filter(this._callbacks[name] || [], function (binding) {
+                return ((callback && callback !== binding.fn) ||
+                    (context && context !== binding.context));
+            });
+            if (this._callbacks[name].length === 0) {
+                delete this._callbacks[name];
+            }
+        }, this);
+    }
+    removeAllCallbacks(names) {
+        apply(names, function (name) {
+            delete this._callbacks[name];
+        }, this);
+    }
+}
+function prefix(name) {
+    return '_' + name;
+}
+
+;// ./src/core/events/dispatcher.ts
+
+
+class Dispatcher {
+    constructor(failThrough) {
+        this.callbacks = new CallbackRegistry();
+        this.global_callbacks = [];
+        this.failThrough = failThrough;
+    }
+    bind(eventName, callback, context) {
+        this.callbacks.add(eventName, callback, context);
+        return this;
+    }
+    bind_global(callback) {
+        this.global_callbacks.push(callback);
+        return this;
+    }
+    unbind(eventName, callback, context) {
+        this.callbacks.remove(eventName, callback, context);
+        return this;
+    }
+    unbind_global(callback) {
+        if (!callback) {
+            this.global_callbacks = [];
+            return this;
+        }
+        this.global_callbacks = filter(this.global_callbacks || [], (c) => c !== callback);
+        return this;
+    }
+    unbind_all() {
+        this.unbind();
+        this.unbind_global();
+        return this;
+    }
+    emit(eventName, data, metadata) {
+        for (var i = 0; i < this.global_callbacks.length; i++) {
+            this.global_callbacks[i](eventName, data);
+        }
+        var callbacks = this.callbacks.get(eventName);
+        var args = [];
+        if (metadata) {
+            args.push(data, metadata);
+        }
+        else if (data) {
+            args.push(data);
+        }
+        if (callbacks && callbacks.length > 0) {
+            for (var i = 0; i < callbacks.length; i++) {
+                callbacks[i].fn.apply(callbacks[i].context || window, args);
+            }
+        }
+        else if (this.failThrough) {
+            this.failThrough(eventName, data);
+        }
+        return this;
+    }
+}
+
+;// ./src/core/transports/transport_connection.ts
+
+
+
+
+
+class TransportConnection extends Dispatcher {
+    constructor(hooks, name, priority, key, options) {
+        super();
+        this.initialize = runtime.transportConnectionInitializer;
+        this.hooks = hooks;
+        this.name = name;
+        this.priority = priority;
+        this.key = key;
+        this.options = options;
+        this.state = 'new';
+        this.timeline = options.timeline;
+        this.activityTimeout = options.activityTimeout;
+        this.id = this.timeline.generateUniqueID();
+    }
+    handlesActivityChecks() {
+        return Boolean(this.hooks.handlesActivityChecks);
+    }
+    supportsPing() {
+        return Boolean(this.hooks.supportsPing);
+    }
+    connect() {
+        if (this.socket || this.state !== 'initialized') {
+            return false;
+        }
+        var url = this.hooks.urls.getInitial(this.key, this.options);
+        try {
+            this.socket = this.hooks.getSocket(url, this.options);
+        }
+        catch (e) {
+            util.defer(() => {
+                this.onError(e);
+                this.changeState('closed');
+            });
+            return false;
+        }
+        this.bindListeners();
+        logger.debug('Connecting', { transport: this.name, url });
+        this.changeState('connecting');
+        return true;
+    }
+    close() {
+        if (this.socket) {
+            this.socket.close();
+            return true;
+        }
+        else {
+            return false;
+        }
+    }
+    send(data) {
+        if (this.state === 'open') {
+            util.defer(() => {
+                if (this.socket) {
+                    this.socket.send(data);
+                }
+            });
+            return true;
+        }
+        else {
+            return false;
+        }
+    }
+    ping() {
+        if (this.state === 'open' && this.supportsPing()) {
+            this.socket.ping();
+        }
+    }
+    onOpen() {
+        if (this.hooks.beforeOpen) {
+            this.hooks.beforeOpen(this.socket, this.hooks.urls.getPath(this.key, this.options));
+        }
+        this.changeState('open');
+        this.socket.onopen = undefined;
+    }
+    onError(error) {
+        this.emit('error', { type: 'WebSocketError', error: error });
+        this.timeline.error(this.buildTimelineMessage({ error: error.toString() }));
+    }
+    onClose(closeEvent) {
+        if (closeEvent) {
+            this.changeState('closed', {
+                code: closeEvent.code,
+                reason: closeEvent.reason,
+                wasClean: closeEvent.wasClean,
+            });
+        }
+        else {
+            this.changeState('closed');
+        }
+        this.unbindListeners();
+        this.socket = undefined;
+    }
+    onMessage(message) {
+        this.emit('message', message);
+    }
+    onActivity() {
+        this.emit('activity');
+    }
+    bindListeners() {
+        this.socket.onopen = () => {
+            this.onOpen();
+        };
+        this.socket.onerror = (error) => {
+            this.onError(error);
+        };
+        this.socket.onclose = (closeEvent) => {
+            this.onClose(closeEvent);
+        };
+        this.socket.onmessage = (message) => {
+            this.onMessage(message);
+        };
+        if (this.supportsPing()) {
+            this.socket.onactivity = () => {
+                this.onActivity();
+            };
+        }
+    }
+    unbindListeners() {
+        if (this.socket) {
+            this.socket.onopen = undefined;
+            this.socket.onerror = undefined;
+            this.socket.onclose = undefined;
+            this.socket.onmessage = undefined;
+            if (this.supportsPing()) {
+                this.socket.onactivity = undefined;
+            }
+        }
+    }
+    changeState(state, params) {
+        this.state = state;
+        this.timeline.info(this.buildTimelineMessage({
+            state: state,
+            params: params,
+        }));
+        this.emit(state, params);
+    }
+    buildTimelineMessage(message) {
+        return extend({ cid: this.id }, message);
+    }
+}
+
+;// ./src/core/transports/transport.ts
+
+class Transport {
+    constructor(hooks) {
+        this.hooks = hooks;
+    }
+    isSupported(environment) {
+        return this.hooks.isSupported(environment);
+    }
+    createConnection(name, priority, key, options) {
+        return new TransportConnection(this.hooks, name, priority, key, options);
+    }
+}
+
+;// ./src/runtimes/isomorphic/transports/transports.ts
+
+
+
+
+var WSTransport = new Transport({
+    urls: ws,
+    handlesActivityChecks: false,
+    supportsPing: false,
+    isInitialized: function () {
+        return Boolean(runtime.getWebSocketAPI());
+    },
+    isSupported: function () {
+        return Boolean(runtime.getWebSocketAPI());
+    },
+    getSocket: function (url) {
+        return runtime.createWebSocket(url);
+    },
+});
+var httpConfiguration = {
+    urls: http,
+    handlesActivityChecks: false,
+    supportsPing: true,
+    isInitialized: function () {
+        return true;
+    },
+};
+var streamingConfiguration = extend({
+    getSocket: function (url) {
+        return runtime.HTTPFactory.createStreamingSocket(url);
+    },
+}, httpConfiguration);
+var pollingConfiguration = extend({
+    getSocket: function (url) {
+        return runtime.HTTPFactory.createPollingSocket(url);
+    },
+}, httpConfiguration);
+var xhrConfiguration = {
+    isSupported: function () {
+        return runtime.isXHRSupported();
+    },
+};
+var XHRStreamingTransport = new Transport((extend({}, streamingConfiguration, xhrConfiguration)));
+var XHRPollingTransport = new Transport((extend({}, pollingConfiguration, xhrConfiguration)));
+var Transports = {
+    ws: WSTransport,
+    xhr_streaming: XHRStreamingTransport,
+    xhr_polling: XHRPollingTransport,
+};
+/* harmony default export */ const transports = (Transports);
+
+;// ./src/runtimes/web/transports/transports.ts
+
+
+
+
+
+
+var SockJSTransport = new Transport({
+    file: 'sockjs',
+    urls: sockjs,
+    handlesActivityChecks: true,
+    supportsPing: false,
+    isSupported: function () {
+        return true;
+    },
+    isInitialized: function () {
+        return window.SockJS !== undefined;
+    },
+    getSocket: function (url, options) {
+        return new window.SockJS(url, null, {
+            js_path: Dependencies.getPath('sockjs', {
+                useTLS: options.useTLS,
+            }),
+            ignore_null_origin: options.ignoreNullOrigin,
+        });
+    },
+    beforeOpen: function (socket, path) {
+        socket.send(JSON.stringify({
+            path: path,
+        }));
+    },
+});
+var xdrConfiguration = {
+    isSupported: function (environment) {
+        var yes = runtime.isXDRSupported(environment.useTLS);
+        return yes;
+    },
+};
+var XDRStreamingTransport = new Transport((extend({}, streamingConfiguration, xdrConfiguration)));
+var XDRPollingTransport = new Transport((extend({}, pollingConfiguration, xdrConfiguration)));
+transports.xdr_streaming = XDRStreamingTransport;
+transports.xdr_polling = XDRPollingTransport;
+transports.sockjs = SockJSTransport;
+/* harmony default export */ const transports_transports = (transports);
+
+;// ./src/runtimes/web/net_info.ts
+
+class NetInfo extends Dispatcher {
+    constructor() {
+        super();
+        var self = this;
+        if (typeof window !== 'undefined' &&
+            window.addEventListener !== undefined) {
+            window.addEventListener('online', function () {
+                self.emit('online');
+            }, false);
+            window.addEventListener('offline', function () {
+                self.emit('offline');
+            }, false);
+        }
+    }
+    isOnline() {
+        if (window.navigator.onLine === undefined) {
+            return true;
+        }
+        else {
+            return window.navigator.onLine;
+        }
+    }
+}
+var Network = new NetInfo();
+
+;// ./src/core/transports/assistant_to_the_transport_manager.ts
+
+
+class AssistantToTheTransportManager {
+    constructor(manager, transport, options) {
+        this.manager = manager;
+        this.transport = transport;
+        this.minPingDelay = options.minPingDelay;
+        this.maxPingDelay = options.maxPingDelay;
+        this.pingDelay = undefined;
+    }
+    createConnection(name, priority, key, options) {
+        options = extend({}, options, {
+            activityTimeout: this.pingDelay,
+        });
+        var connection = this.transport.createConnection(name, priority, key, options);
+        var openTimestamp = null;
+        var onOpen = function () {
+            connection.unbind('open', onOpen);
+            connection.bind('closed', onClosed);
+            openTimestamp = util.now();
+        };
+        var onClosed = (closeEvent) => {
+            connection.unbind('closed', onClosed);
+            if (closeEvent.code === 1002 || closeEvent.code === 1003) {
+                this.manager.reportDeath();
+            }
+            else if (!closeEvent.wasClean && openTimestamp) {
+                var lifespan = util.now() - openTimestamp;
+                if (lifespan < 2 * this.maxPingDelay) {
+                    this.manager.reportDeath();
+                    this.pingDelay = Math.max(lifespan / 2, this.minPingDelay);
+                }
+            }
+        };
+        connection.bind('open', onOpen);
+        return connection;
+    }
+    isSupported(environment) {
+        return this.manager.isAlive() && this.transport.isSupported(environment);
+    }
+}
+
+;// ./src/core/connection/protocol/protocol.ts
+const Protocol = {
+    decodeMessage: function (messageEvent) {
+        try {
+            var messageData = JSON.parse(messageEvent.data);
+            var pusherEventData = messageData.data;
+            if (typeof pusherEventData === 'string') {
+                try {
+                    pusherEventData = JSON.parse(messageData.data);
+                }
+                catch (e) { }
+            }
+            var pusherEvent = {
+                event: messageData.event,
+                channel: messageData.channel,
+                data: pusherEventData,
+            };
+            if (messageData.user_id) {
+                pusherEvent.user_id = messageData.user_id;
+            }
+            return pusherEvent;
+        }
+        catch (e) {
+            throw { type: 'MessageParseError', error: e, data: messageEvent.data };
+        }
+    },
+    encodeMessage: function (event) {
+        return JSON.stringify(event);
+    },
+    processHandshake: function (messageEvent) {
+        var message = Protocol.decodeMessage(messageEvent);
+        if (message.event === 'pusher:connection_established') {
+            if (!message.data.activity_timeout) {
+                throw 'No activity timeout specified in handshake';
+            }
+            return {
+                action: 'connected',
+                id: message.data.socket_id,
+                activityTimeout: message.data.activity_timeout * 1000,
+            };
+        }
+        else if (message.event === 'pusher:error') {
+            return {
+                action: this.getCloseAction(message.data),
+                error: this.getCloseError(message.data),
+            };
+        }
+        else {
+            throw 'Invalid handshake';
+        }
+    },
+    getCloseAction: function (closeEvent) {
+        if (closeEvent.code < 4000) {
+            if (closeEvent.code >= 1002 && closeEvent.code <= 1004) {
+                return 'backoff';
+            }
+            else {
+                return null;
+            }
+        }
+        else if (closeEvent.code === 4000) {
+            return 'tls_only';
+        }
+        else if (closeEvent.code < 4100) {
+            return 'refused';
+        }
+        else if (closeEvent.code < 4200) {
+            return 'backoff';
+        }
+        else if (closeEvent.code < 4300) {
+            return 'retry';
+        }
+        else {
+            return 'refused';
+        }
+    },
+    getCloseError: function (closeEvent) {
+        if (closeEvent.code !== 1000 && closeEvent.code !== 1001) {
+            return {
+                type: 'PusherError',
+                data: {
+                    code: closeEvent.code,
+                    message: closeEvent.reason || closeEvent.message,
+                },
+            };
+        }
+        else {
+            return null;
+        }
+    },
+};
+/* harmony default export */ const protocol = (Protocol);
+
+;// ./src/core/connection/connection.ts
+
+
+
+
+class Connection extends Dispatcher {
+    constructor(id, transport) {
+        super();
+        this.id = id;
+        this.transport = transport;
+        this.activityTimeout = transport.activityTimeout;
+        this.bindListeners();
+    }
+    handlesActivityChecks() {
+        return this.transport.handlesActivityChecks();
+    }
+    send(data) {
+        return this.transport.send(data);
+    }
+    send_event(name, data, channel) {
+        var event = { event: name, data: data };
+        if (channel) {
+            event.channel = channel;
+        }
+        logger.debug('Event sent', event);
+        return this.send(protocol.encodeMessage(event));
+    }
+    ping() {
+        if (this.transport.supportsPing()) {
+            this.transport.ping();
+        }
+        else {
+            this.send_event('pusher:ping', {});
+        }
+    }
+    close() {
+        this.transport.close();
+    }
+    bindListeners() {
+        var listeners = {
+            message: (messageEvent) => {
+                var pusherEvent;
+                try {
+                    pusherEvent = protocol.decodeMessage(messageEvent);
+                }
+                catch (e) {
+                    this.emit('error', {
+                        type: 'MessageParseError',
+                        error: e,
+                        data: messageEvent.data,
+                    });
+                }
+                if (pusherEvent !== undefined) {
+                    logger.debug('Event recd', pusherEvent);
+                    switch (pusherEvent.event) {
+                        case 'pusher:error':
+                            this.emit('error', {
+                                type: 'PusherError',
+                                data: pusherEvent.data,
+                            });
+                            break;
+                        case 'pusher:ping':
+                            this.emit('ping');
+                            break;
+                        case 'pusher:pong':
+                            this.emit('pong');
+                            break;
+                    }
+                    this.emit('message', pusherEvent);
+                }
+            },
+            activity: () => {
+                this.emit('activity');
+            },
+            error: (error) => {
+                this.emit('error', error);
+            },
+            closed: (closeEvent) => {
+                unbindListeners();
+                if (closeEvent && closeEvent.code) {
+                    this.handleCloseEvent(closeEvent);
+                }
+                this.transport = null;
+                this.emit('closed');
+            },
+        };
+        var unbindListeners = () => {
+            objectApply(listeners, (listener, event) => {
+                this.transport.unbind(event, listener);
+            });
+        };
+        objectApply(listeners, (listener, event) => {
+            this.transport.bind(event, listener);
+        });
+    }
+    handleCloseEvent(closeEvent) {
+        var action = protocol.getCloseAction(closeEvent);
+        var error = protocol.getCloseError(closeEvent);
+        if (error) {
+            this.emit('error', error);
+        }
+        if (action) {
+            this.emit(action, { action: action, error: error });
+        }
+    }
+}
+
+;// ./src/core/connection/handshake/index.ts
+
+
+
+class Handshake {
+    constructor(transport, callback) {
+        this.transport = transport;
+        this.callback = callback;
+        this.bindListeners();
+    }
+    close() {
+        this.unbindListeners();
+        this.transport.close();
+    }
+    bindListeners() {
+        this.onMessage = (m) => {
+            this.unbindListeners();
+            var result;
+            try {
+                result = protocol.processHandshake(m);
+            }
+            catch (e) {
+                this.finish('error', { error: e });
+                this.transport.close();
+                return;
+            }
+            if (result.action === 'connected') {
+                this.finish('connected', {
+                    connection: new Connection(result.id, this.transport),
+                    activityTimeout: result.activityTimeout,
+                });
+            }
+            else {
+                this.finish(result.action, { error: result.error });
+                this.transport.close();
+            }
+        };
+        this.onClosed = (closeEvent) => {
+            this.unbindListeners();
+            var action = protocol.getCloseAction(closeEvent) || 'backoff';
+            var error = protocol.getCloseError(closeEvent);
+            this.finish(action, { error: error });
+        };
+        this.transport.bind('message', this.onMessage);
+        this.transport.bind('closed', this.onClosed);
+    }
+    unbindListeners() {
+        this.transport.unbind('message', this.onMessage);
+        this.transport.unbind('closed', this.onClosed);
+    }
+    finish(action, params) {
+        this.callback(extend({ transport: this.transport, action: action }, params));
+    }
+}
+
+;// ./src/core/timeline/timeline_sender.ts
+
+class TimelineSender {
+    constructor(timeline, options) {
+        this.timeline = timeline;
+        this.options = options || {};
+    }
+    send(useTLS, callback) {
+        if (this.timeline.isEmpty()) {
+            return;
+        }
+        this.timeline.send(runtime.TimelineTransport.getAgent(this, useTLS), callback);
+    }
+}
+
+;// ./src/core/channels/channel.ts
+
+
+
+
+
+class Channel extends Dispatcher {
+    constructor(name, pusher) {
+        super(function (event, data) {
+            logger.debug('No callbacks on ' + name + ' for ' + event);
+        });
+        this.name = name;
+        this.pusher = pusher;
+        this.subscribed = false;
+        this.subscriptionPending = false;
+        this.subscriptionCancelled = false;
+    }
+    authorize(socketId, callback) {
+        return callback(null, { auth: '' });
+    }
+    trigger(event, data) {
+        if (event.indexOf('client-') !== 0) {
+            throw new BadEventName("Event '" + event + "' does not start with 'client-'");
+        }
+        if (!this.subscribed) {
+            var suffix = url_store.buildLogSuffix('triggeringClientEvents');
+            logger.warn(`Client event triggered before channel 'subscription_succeeded' event . ${suffix}`);
+        }
+        return this.pusher.send_event(event, data, this.name);
+    }
+    disconnect() {
+        this.subscribed = false;
+        this.subscriptionPending = false;
+    }
+    handleEvent(event) {
+        var eventName = event.event;
+        var data = event.data;
+        if (eventName === 'pusher_internal:subscription_succeeded') {
+            this.handleSubscriptionSucceededEvent(event);
+        }
+        else if (eventName === 'pusher_internal:subscription_count') {
+            this.handleSubscriptionCountEvent(event);
+        }
+        else if (eventName.indexOf('pusher_internal:') !== 0) {
+            var metadata = {};
+            this.emit(eventName, data, metadata);
+        }
+    }
+    handleSubscriptionSucceededEvent(event) {
+        this.subscriptionPending = false;
+        this.subscribed = true;
+        if (this.subscriptionCancelled) {
+            this.pusher.unsubscribe(this.name);
+        }
+        else {
+            this.emit('pusher:subscription_succeeded', event.data);
+        }
+    }
+    handleSubscriptionCountEvent(event) {
+        if (event.data.subscription_count) {
+            this.subscriptionCount = event.data.subscription_count;
+        }
+        this.emit('pusher:subscription_count', event.data);
+    }
+    subscribe() {
+        if (this.subscribed) {
+            return;
+        }
+        this.subscriptionPending = true;
+        this.subscriptionCancelled = false;
+        this.authorize(this.pusher.connection.socket_id, (error, data) => {
+            if (error) {
+                this.subscriptionPending = false;
+                logger.error(error.toString());
+                this.emit('pusher:subscription_error', Object.assign({}, {
+                    type: 'AuthError',
+                    error: error.message,
+                }, error instanceof HTTPAuthError ? { status: error.status } : {}));
+            }
+            else {
+                this.pusher.send_event('pusher:subscribe', {
+                    auth: data.auth,
+                    channel_data: data.channel_data,
+                    channel: this.name,
+                });
+            }
+        });
+    }
+    unsubscribe() {
+        this.subscribed = false;
+        this.pusher.send_event('pusher:unsubscribe', {
+            channel: this.name,
+        });
+    }
+    cancelSubscription() {
+        this.subscriptionCancelled = true;
+    }
+    reinstateSubscription() {
+        this.subscriptionCancelled = false;
+    }
+}
+
+;// ./src/core/channels/private_channel.ts
+
+class PrivateChannel extends Channel {
+    authorize(socketId, callback) {
+        return this.pusher.config.channelAuthorizer({
+            channelName: this.name,
+            socketId: socketId,
+        }, callback);
+    }
+}
+
+;// ./src/core/channels/members.ts
+
+class Members {
+    constructor() {
+        this.reset();
+    }
+    get(id) {
+        if (Object.prototype.hasOwnProperty.call(this.members, id)) {
+            return {
+                id: id,
+                info: this.members[id],
+            };
+        }
+        else {
+            return null;
+        }
+    }
+    each(callback) {
+        objectApply(this.members, (member, id) => {
+            callback(this.get(id));
+        });
+    }
+    setMyID(id) {
+        this.myID = id;
+    }
+    onSubscription(subscriptionData) {
+        this.members = subscriptionData.presence.hash;
+        this.count = subscriptionData.presence.count;
+        this.me = this.get(this.myID);
+    }
+    addMember(memberData) {
+        if (this.get(memberData.user_id) === null) {
+            this.count++;
+        }
+        this.members[memberData.user_id] = memberData.user_info;
+        return this.get(memberData.user_id);
+    }
+    removeMember(memberData) {
+        var member = this.get(memberData.user_id);
+        if (member) {
+            delete this.members[memberData.user_id];
+            this.count--;
+        }
+        return member;
+    }
+    reset() {
+        this.members = {};
+        this.count = 0;
+        this.myID = null;
+        this.me = null;
+    }
+}
+
+;// ./src/core/channels/presence_channel.ts
+var __awaiter = ( false) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+
+
+
+
+class PresenceChannel extends PrivateChannel {
+    constructor(name, pusher) {
+        super(name, pusher);
+        this.members = new Members();
+    }
+    authorize(socketId, callback) {
+        super.authorize(socketId, (error, authData) => __awaiter(this, void 0, void 0, function* () {
+            if (!error) {
+                authData = authData;
+                if (authData.channel_data != null) {
+                    var channelData = JSON.parse(authData.channel_data);
+                    this.members.setMyID(channelData.user_id);
+                }
+                else {
+                    yield this.pusher.user.signinDonePromise;
+                    if (this.pusher.user.user_data != null) {
+                        this.members.setMyID(this.pusher.user.user_data.id);
+                    }
+                    else {
+                        let suffix = url_store.buildLogSuffix('authorizationEndpoint');
+                        logger.error(`Invalid auth response for channel '${this.name}', ` +
+                            `expected 'channel_data' field. ${suffix}, ` +
+                            `or the user should be signed in.`);
+                        callback('Invalid auth response');
+                        return;
+                    }
+                }
+            }
+            callback(error, authData);
+        }));
+    }
+    handleEvent(event) {
+        var eventName = event.event;
+        if (eventName.indexOf('pusher_internal:') === 0) {
+            this.handleInternalEvent(event);
+        }
+        else {
+            var data = event.data;
+            var metadata = {};
+            if (event.user_id) {
+                metadata.user_id = event.user_id;
+            }
+            this.emit(eventName, data, metadata);
+        }
+    }
+    handleInternalEvent(event) {
+        var eventName = event.event;
+        var data = event.data;
+        switch (eventName) {
+            case 'pusher_internal:subscription_succeeded':
+                this.handleSubscriptionSucceededEvent(event);
+                break;
+            case 'pusher_internal:subscription_count':
+                this.handleSubscriptionCountEvent(event);
+                break;
+            case 'pusher_internal:member_added':
+                var addedMember = this.members.addMember(data);
+                this.emit('pusher:member_added', addedMember);
+                break;
+            case 'pusher_internal:member_removed':
+                var removedMember = this.members.removeMember(data);
+                if (removedMember) {
+                    this.emit('pusher:member_removed', removedMember);
+                }
+                break;
+        }
+    }
+    handleSubscriptionSucceededEvent(event) {
+        this.subscriptionPending = false;
+        this.subscribed = true;
+        if (this.subscriptionCancelled) {
+            this.pusher.unsubscribe(this.name);
+        }
+        else {
+            this.members.onSubscription(event.data);
+            this.emit('pusher:subscription_succeeded', this.members);
+        }
+    }
+    disconnect() {
+        this.members.reset();
+        super.disconnect();
+    }
+}
+
+// EXTERNAL MODULE: ./node_modules/@stablelib/utf8/lib/utf8.js
+var utf8 = __nested_webpack_require_16590__(978);
+// EXTERNAL MODULE: ./node_modules/@stablelib/base64/lib/base64.js
+var base64 = __nested_webpack_require_16590__(594);
+;// ./src/core/channels/encrypted_channel.ts
+
+
+
+
+
+class EncryptedChannel extends PrivateChannel {
+    constructor(name, pusher, nacl) {
+        super(name, pusher);
+        this.key = null;
+        this.nacl = nacl;
+    }
+    authorize(socketId, callback) {
+        super.authorize(socketId, (error, authData) => {
+            if (error) {
+                callback(error, authData);
+                return;
+            }
+            let sharedSecret = authData['shared_secret'];
+            if (!sharedSecret) {
+                callback(new Error(`No shared_secret key in auth payload for encrypted channel: ${this.name}`), null);
+                return;
+            }
+            this.key = (0,base64.decode)(sharedSecret);
+            delete authData['shared_secret'];
+            callback(null, authData);
+        });
+    }
+    trigger(event, data) {
+        throw new UnsupportedFeature('Client events are not currently supported for encrypted channels');
+    }
+    handleEvent(event) {
+        var eventName = event.event;
+        var data = event.data;
+        if (eventName.indexOf('pusher_internal:') === 0 ||
+            eventName.indexOf('pusher:') === 0) {
+            super.handleEvent(event);
+            return;
+        }
+        this.handleEncryptedEvent(eventName, data);
+    }
+    handleEncryptedEvent(event, data) {
+        if (!this.key) {
+            logger.debug('Received encrypted event before key has been retrieved from the authEndpoint');
+            return;
+        }
+        if (!data.ciphertext || !data.nonce) {
+            logger.error('Unexpected format for encrypted event, expected object with `ciphertext` and `nonce` fields, got: ' +
+                data);
+            return;
+        }
+        let cipherText = (0,base64.decode)(data.ciphertext);
+        if (cipherText.length < this.nacl.secretbox.overheadLength) {
+            logger.error(`Expected encrypted event ciphertext length to be ${this.nacl.secretbox.overheadLength}, got: ${cipherText.length}`);
+            return;
+        }
+        let nonce = (0,base64.decode)(data.nonce);
+        if (nonce.length < this.nacl.secretbox.nonceLength) {
+            logger.error(`Expected encrypted event nonce length to be ${this.nacl.secretbox.nonceLength}, got: ${nonce.length}`);
+            return;
+        }
+        let bytes = this.nacl.secretbox.open(cipherText, nonce, this.key);
+        if (bytes === null) {
+            logger.debug('Failed to decrypt an event, probably because it was encrypted with a different key. Fetching a new key from the authEndpoint...');
+            this.authorize(this.pusher.connection.socket_id, (error, authData) => {
+                if (error) {
+                    logger.error(`Failed to make a request to the authEndpoint: ${authData}. Unable to fetch new key, so dropping encrypted event`);
+                    return;
+                }
+                bytes = this.nacl.secretbox.open(cipherText, nonce, this.key);
+                if (bytes === null) {
+                    logger.error(`Failed to decrypt event with new key. Dropping encrypted event`);
+                    return;
+                }
+                this.emit(event, this.getDataToEmit(bytes));
+                return;
+            });
+            return;
+        }
+        this.emit(event, this.getDataToEmit(bytes));
+    }
+    getDataToEmit(bytes) {
+        let raw = (0,utf8/* decode */.D4)(bytes);
+        try {
+            return JSON.parse(raw);
+        }
+        catch (_a) {
+            return raw;
+        }
+    }
+}
+
+;// ./src/core/connection/connection_manager.ts
+
+
+
+
+
+class ConnectionManager extends Dispatcher {
+    constructor(key, options) {
+        super();
+        this.state = 'initialized';
+        this.connection = null;
+        this.key = key;
+        this.options = options;
+        this.timeline = this.options.timeline;
+        this.usingTLS = this.options.useTLS;
+        this.errorCallbacks = this.buildErrorCallbacks();
+        this.connectionCallbacks = this.buildConnectionCallbacks(this.errorCallbacks);
+        this.handshakeCallbacks = this.buildHandshakeCallbacks(this.errorCallbacks);
+        var Network = runtime.getNetwork();
+        Network.bind('online', () => {
+            this.timeline.info({ netinfo: 'online' });
+            if (this.state === 'connecting' || this.state === 'unavailable') {
+                this.retryIn(0);
+            }
+        });
+        Network.bind('offline', () => {
+            this.timeline.info({ netinfo: 'offline' });
+            if (this.connection) {
+                this.sendActivityCheck();
+            }
+        });
+        this.updateStrategy();
+    }
+    switchCluster(key) {
+        this.key = key;
+        this.updateStrategy();
+        this.retryIn(0);
+    }
+    connect() {
+        if (this.connection || this.runner) {
+            return;
+        }
+        if (!this.strategy.isSupported()) {
+            this.updateState('failed');
+            return;
+        }
+        this.updateState('connecting');
+        this.startConnecting();
+        this.setUnavailableTimer();
+    }
+    send(data) {
+        if (this.connection) {
+            return this.connection.send(data);
+        }
+        else {
+            return false;
+        }
+    }
+    send_event(name, data, channel) {
+        if (this.connection) {
+            return this.connection.send_event(name, data, channel);
+        }
+        else {
+            return false;
+        }
+    }
+    disconnect() {
+        this.disconnectInternally();
+        this.updateState('disconnected');
+    }
+    isUsingTLS() {
+        return this.usingTLS;
+    }
+    startConnecting() {
+        var callback = (error, handshake) => {
+            if (error) {
+                this.runner = this.strategy.connect(0, callback);
+            }
+            else {
+                if (handshake.action === 'error') {
+                    this.emit('error', {
+                        type: 'HandshakeError',
+                        error: handshake.error,
+                    });
+                    this.timeline.error({ handshakeError: handshake.error });
+                }
+                else {
+                    this.abortConnecting();
+                    this.handshakeCallbacks[handshake.action](handshake);
+                }
+            }
+        };
+        this.runner = this.strategy.connect(0, callback);
+    }
+    abortConnecting() {
+        if (this.runner) {
+            this.runner.abort();
+            this.runner = null;
+        }
+    }
+    disconnectInternally() {
+        this.abortConnecting();
+        this.clearRetryTimer();
+        this.clearUnavailableTimer();
+        if (this.connection) {
+            var connection = this.abandonConnection();
+            connection.close();
+        }
+    }
+    updateStrategy() {
+        this.strategy = this.options.getStrategy({
+            key: this.key,
+            timeline: this.timeline,
+            useTLS: this.usingTLS,
+        });
+    }
+    retryIn(delay) {
+        this.timeline.info({ action: 'retry', delay: delay });
+        if (delay > 0) {
+            this.emit('connecting_in', Math.round(delay / 1000));
+        }
+        this.retryTimer = new OneOffTimer(delay || 0, () => {
+            this.disconnectInternally();
+            this.connect();
+        });
+    }
+    clearRetryTimer() {
+        if (this.retryTimer) {
+            this.retryTimer.ensureAborted();
+            this.retryTimer = null;
+        }
+    }
+    setUnavailableTimer() {
+        this.unavailableTimer = new OneOffTimer(this.options.unavailableTimeout, () => {
+            this.updateState('unavailable');
+        });
+    }
+    clearUnavailableTimer() {
+        if (this.unavailableTimer) {
+            this.unavailableTimer.ensureAborted();
+        }
+    }
+    sendActivityCheck() {
+        this.stopActivityCheck();
+        this.connection.ping();
+        this.activityTimer = new OneOffTimer(this.options.pongTimeout, () => {
+            this.timeline.error({ pong_timed_out: this.options.pongTimeout });
+            this.retryIn(0);
+        });
+    }
+    resetActivityCheck() {
+        this.stopActivityCheck();
+        if (this.connection && !this.connection.handlesActivityChecks()) {
+            this.activityTimer = new OneOffTimer(this.activityTimeout, () => {
+                this.sendActivityCheck();
+            });
+        }
+    }
+    stopActivityCheck() {
+        if (this.activityTimer) {
+            this.activityTimer.ensureAborted();
+        }
+    }
+    buildConnectionCallbacks(errorCallbacks) {
+        return extend({}, errorCallbacks, {
+            message: (message) => {
+                this.resetActivityCheck();
+                this.emit('message', message);
+            },
+            ping: () => {
+                this.send_event('pusher:pong', {});
+            },
+            activity: () => {
+                this.resetActivityCheck();
+            },
+            error: (error) => {
+                this.emit('error', error);
+            },
+            closed: () => {
+                this.abandonConnection();
+                if (this.shouldRetry()) {
+                    this.retryIn(1000);
+                }
+            },
+        });
+    }
+    buildHandshakeCallbacks(errorCallbacks) {
+        return extend({}, errorCallbacks, {
+            connected: (handshake) => {
+                this.activityTimeout = Math.min(this.options.activityTimeout, handshake.activityTimeout, handshake.connection.activityTimeout || Infinity);
+                this.clearUnavailableTimer();
+                this.setConnection(handshake.connection);
+                this.socket_id = this.connection.id;
+                this.updateState('connected', { socket_id: this.socket_id });
+            },
+        });
+    }
+    buildErrorCallbacks() {
+        let withErrorEmitted = (callback) => {
+            return (result) => {
+                if (result.error) {
+                    this.emit('error', { type: 'WebSocketError', error: result.error });
+                }
+                callback(result);
+            };
+        };
+        return {
+            tls_only: withErrorEmitted(() => {
+                this.usingTLS = true;
+                this.updateStrategy();
+                this.retryIn(0);
+            }),
+            refused: withErrorEmitted(() => {
+                this.disconnect();
+            }),
+            backoff: withErrorEmitted(() => {
+                this.retryIn(1000);
+            }),
+            retry: withErrorEmitted(() => {
+                this.retryIn(0);
+            }),
+        };
+    }
+    setConnection(connection) {
+        this.connection = connection;
+        for (var event in this.connectionCallbacks) {
+            this.connection.bind(event, this.connectionCallbacks[event]);
+        }
+        this.resetActivityCheck();
+    }
+    abandonConnection() {
+        if (!this.connection) {
+            return;
+        }
+        this.stopActivityCheck();
+        for (var event in this.connectionCallbacks) {
+            this.connection.unbind(event, this.connectionCallbacks[event]);
+        }
+        var connection = this.connection;
+        this.connection = null;
+        return connection;
+    }
+    updateState(newState, data) {
+        var previousState = this.state;
+        this.state = newState;
+        if (previousState !== newState) {
+            var newStateDescription = newState;
+            if (newStateDescription === 'connected') {
+                newStateDescription += ' with new socket ID ' + data.socket_id;
+            }
+            logger.debug('State changed', previousState + ' -> ' + newStateDescription);
+            this.timeline.info({ state: newState, params: data });
+            this.emit('state_change', { previous: previousState, current: newState });
+            this.emit(newState, data);
+        }
+    }
+    shouldRetry() {
+        return this.state === 'connecting' || this.state === 'connected';
+    }
+}
+
+;// ./src/core/channels/channels.ts
+
+
+
+
+class Channels {
+    constructor() {
+        this.channels = {};
+    }
+    add(name, pusher) {
+        if (!this.channels[name]) {
+            this.channels[name] = createChannel(name, pusher);
+        }
+        return this.channels[name];
+    }
+    all() {
+        return values(this.channels);
+    }
+    find(name) {
+        return this.channels[name];
+    }
+    remove(name) {
+        var channel = this.channels[name];
+        delete this.channels[name];
+        return channel;
+    }
+    disconnect() {
+        objectApply(this.channels, function (channel) {
+            channel.disconnect();
+        });
+    }
+}
+function createChannel(name, pusher) {
+    if (name.indexOf('private-encrypted-') === 0) {
+        if (pusher.config.nacl) {
+            return factory.createEncryptedChannel(name, pusher, pusher.config.nacl);
+        }
+        let errMsg = 'Tried to subscribe to a private-encrypted- channel but no nacl implementation available';
+        let suffix = url_store.buildLogSuffix('encryptedChannelSupport');
+        throw new UnsupportedFeature(`${errMsg}. ${suffix}`);
+    }
+    else if (name.indexOf('private-') === 0) {
+        return factory.createPrivateChannel(name, pusher);
+    }
+    else if (name.indexOf('presence-') === 0) {
+        return factory.createPresenceChannel(name, pusher);
+    }
+    else if (name.indexOf('#') === 0) {
+        throw new BadChannelName('Cannot create a channel with name "' + name + '".');
+    }
+    else {
+        return factory.createChannel(name, pusher);
+    }
+}
+
+;// ./src/core/utils/factory.ts
+
+
+
+
+
+
+
+
+
+var Factory = {
+    createChannels() {
+        return new Channels();
+    },
+    createConnectionManager(key, options) {
+        return new ConnectionManager(key, options);
+    },
+    createChannel(name, pusher) {
+        return new Channel(name, pusher);
+    },
+    createPrivateChannel(name, pusher) {
+        return new PrivateChannel(name, pusher);
+    },
+    createPresenceChannel(name, pusher) {
+        return new PresenceChannel(name, pusher);
+    },
+    createEncryptedChannel(name, pusher, nacl) {
+        return new EncryptedChannel(name, pusher, nacl);
+    },
+    createTimelineSender(timeline, options) {
+        return new TimelineSender(timeline, options);
+    },
+    createHandshake(transport, callback) {
+        return new Handshake(transport, callback);
+    },
+    createAssistantToTheTransportManager(manager, transport, options) {
+        return new AssistantToTheTransportManager(manager, transport, options);
+    },
+};
+/* harmony default export */ const factory = (Factory);
+
+;// ./src/core/transports/transport_manager.ts
+
+class TransportManager {
+    constructor(options) {
+        this.options = options || {};
+        this.livesLeft = this.options.lives || Infinity;
+    }
+    getAssistant(transport) {
+        return factory.createAssistantToTheTransportManager(this, transport, {
+            minPingDelay: this.options.minPingDelay,
+            maxPingDelay: this.options.maxPingDelay,
+        });
+    }
+    isAlive() {
+        return this.livesLeft > 0;
+    }
+    reportDeath() {
+        this.livesLeft -= 1;
+    }
+}
+
+;// ./src/core/strategies/sequential_strategy.ts
+
+
+
+class SequentialStrategy {
+    constructor(strategies, options) {
+        this.strategies = strategies;
+        this.loop = Boolean(options.loop);
+        this.failFast = Boolean(options.failFast);
+        this.timeout = options.timeout;
+        this.timeoutLimit = options.timeoutLimit;
+    }
+    isSupported() {
+        return any(this.strategies, util.method('isSupported'));
+    }
+    connect(minPriority, callback) {
+        var strategies = this.strategies;
+        var current = 0;
+        var timeout = this.timeout;
+        var runner = null;
+        var tryNextStrategy = (error, handshake) => {
+            if (handshake) {
+                callback(null, handshake);
+            }
+            else {
+                current = current + 1;
+                if (this.loop) {
+                    current = current % strategies.length;
+                }
+                if (current < strategies.length) {
+                    if (timeout) {
+                        timeout = timeout * 2;
+                        if (this.timeoutLimit) {
+                            timeout = Math.min(timeout, this.timeoutLimit);
+                        }
+                    }
+                    runner = this.tryStrategy(strategies[current], minPriority, { timeout, failFast: this.failFast }, tryNextStrategy);
+                }
+                else {
+                    callback(true);
+                }
+            }
+        };
+        runner = this.tryStrategy(strategies[current], minPriority, { timeout: timeout, failFast: this.failFast }, tryNextStrategy);
+        return {
+            abort: function () {
+                runner.abort();
+            },
+            forceMinPriority: function (p) {
+                minPriority = p;
+                if (runner) {
+                    runner.forceMinPriority(p);
+                }
+            },
+        };
+    }
+    tryStrategy(strategy, minPriority, options, callback) {
+        var timer = null;
+        var runner = null;
+        if (options.timeout > 0) {
+            timer = new OneOffTimer(options.timeout, function () {
+                runner.abort();
+                callback(true);
+            });
+        }
+        runner = strategy.connect(minPriority, function (error, handshake) {
+            if (error && timer && timer.isRunning() && !options.failFast) {
+                return;
+            }
+            if (timer) {
+                timer.ensureAborted();
+            }
+            callback(error, handshake);
+        });
+        return {
+            abort: function () {
+                if (timer) {
+                    timer.ensureAborted();
+                }
+                runner.abort();
+            },
+            forceMinPriority: function (p) {
+                runner.forceMinPriority(p);
+            },
+        };
+    }
+}
+
+;// ./src/core/strategies/best_connected_ever_strategy.ts
+
+
+class BestConnectedEverStrategy {
+    constructor(strategies) {
+        this.strategies = strategies;
+    }
+    isSupported() {
+        return any(this.strategies, util.method('isSupported'));
+    }
+    connect(minPriority, callback) {
+        return connect(this.strategies, minPriority, function (i, runners) {
+            return function (error, handshake) {
+                runners[i].error = error;
+                if (error) {
+                    if (allRunnersFailed(runners)) {
+                        callback(true);
+                    }
+                    return;
+                }
+                apply(runners, function (runner) {
+                    runner.forceMinPriority(handshake.transport.priority);
+                });
+                callback(null, handshake);
+            };
+        });
+    }
+}
+function connect(strategies, minPriority, callbackBuilder) {
+    var runners = map(strategies, function (strategy, i, _, rs) {
+        return strategy.connect(minPriority, callbackBuilder(i, rs));
+    });
+    return {
+        abort: function () {
+            apply(runners, abortRunner);
+        },
+        forceMinPriority: function (p) {
+            apply(runners, function (runner) {
+                runner.forceMinPriority(p);
+            });
+        },
+    };
+}
+function allRunnersFailed(runners) {
+    return collections_all(runners, function (runner) {
+        return Boolean(runner.error);
+    });
+}
+function abortRunner(runner) {
+    if (!runner.error && !runner.aborted) {
+        runner.abort();
+        runner.aborted = true;
+    }
+}
+
+;// ./src/core/strategies/websocket_prioritized_cached_strategy.ts
+
+
+
+
+class WebSocketPrioritizedCachedStrategy {
+    constructor(strategy, transports, options) {
+        this.strategy = strategy;
+        this.transports = transports;
+        this.ttl = options.ttl || 1800 * 1000;
+        this.usingTLS = options.useTLS;
+        this.timeline = options.timeline;
+    }
+    isSupported() {
+        return this.strategy.isSupported();
+    }
+    connect(minPriority, callback) {
+        var usingTLS = this.usingTLS;
+        var info = fetchTransportCache(usingTLS);
+        var cacheSkipCount = info && info.cacheSkipCount ? info.cacheSkipCount : 0;
+        var strategies = [this.strategy];
+        if (info && info.timestamp + this.ttl >= util.now()) {
+            var transport = this.transports[info.transport];
+            if (transport) {
+                if (['ws', 'wss'].includes(info.transport) || cacheSkipCount > 3) {
+                    this.timeline.info({
+                        cached: true,
+                        transport: info.transport,
+                        latency: info.latency,
+                    });
+                    strategies.push(new SequentialStrategy([transport], {
+                        timeout: info.latency * 2 + 1000,
+                        failFast: true,
+                    }));
+                }
+                else {
+                    cacheSkipCount++;
+                }
+            }
+        }
+        var startTimestamp = util.now();
+        var runner = strategies
+            .pop()
+            .connect(minPriority, function cb(error, handshake) {
+            if (error) {
+                flushTransportCache(usingTLS);
+                if (strategies.length > 0) {
+                    startTimestamp = util.now();
+                    runner = strategies.pop().connect(minPriority, cb);
+                }
+                else {
+                    callback(error);
+                }
+            }
+            else {
+                storeTransportCache(usingTLS, handshake.transport.name, util.now() - startTimestamp, cacheSkipCount);
+                callback(null, handshake);
+            }
+        });
+        return {
+            abort: function () {
+                runner.abort();
+            },
+            forceMinPriority: function (p) {
+                minPriority = p;
+                if (runner) {
+                    runner.forceMinPriority(p);
+                }
+            },
+        };
+    }
+}
+function getTransportCacheKey(usingTLS) {
+    return 'pusherTransport' + (usingTLS ? 'TLS' : 'NonTLS');
+}
+function fetchTransportCache(usingTLS) {
+    var storage = runtime.getLocalStorage();
+    if (storage) {
+        try {
+            var serializedCache = storage[getTransportCacheKey(usingTLS)];
+            if (serializedCache) {
+                return JSON.parse(serializedCache);
+            }
+        }
+        catch (e) {
+            flushTransportCache(usingTLS);
+        }
+    }
+    return null;
+}
+function storeTransportCache(usingTLS, transport, latency, cacheSkipCount) {
+    var storage = runtime.getLocalStorage();
+    if (storage) {
+        try {
+            storage[getTransportCacheKey(usingTLS)] = safeJSONStringify({
+                timestamp: util.now(),
+                transport: transport,
+                latency: latency,
+                cacheSkipCount: cacheSkipCount,
+            });
+        }
+        catch (e) {
+        }
+    }
+}
+function flushTransportCache(usingTLS) {
+    var storage = runtime.getLocalStorage();
+    if (storage) {
+        try {
+            delete storage[getTransportCacheKey(usingTLS)];
+        }
+        catch (e) {
+        }
+    }
+}
+
+;// ./src/core/strategies/delayed_strategy.ts
+
+class DelayedStrategy {
+    constructor(strategy, { delay: number }) {
+        this.strategy = strategy;
+        this.options = { delay: number };
+    }
+    isSupported() {
+        return this.strategy.isSupported();
+    }
+    connect(minPriority, callback) {
+        var strategy = this.strategy;
+        var runner;
+        var timer = new OneOffTimer(this.options.delay, function () {
+            runner = strategy.connect(minPriority, callback);
+        });
+        return {
+            abort: function () {
+                timer.ensureAborted();
+                if (runner) {
+                    runner.abort();
+                }
+            },
+            forceMinPriority: function (p) {
+                minPriority = p;
+                if (runner) {
+                    runner.forceMinPriority(p);
+                }
+            },
+        };
+    }
+}
+
+;// ./src/core/strategies/if_strategy.ts
+class IfStrategy {
+    constructor(test, trueBranch, falseBranch) {
+        this.test = test;
+        this.trueBranch = trueBranch;
+        this.falseBranch = falseBranch;
+    }
+    isSupported() {
+        var branch = this.test() ? this.trueBranch : this.falseBranch;
+        return branch.isSupported();
+    }
+    connect(minPriority, callback) {
+        var branch = this.test() ? this.trueBranch : this.falseBranch;
+        return branch.connect(minPriority, callback);
+    }
+}
+
+;// ./src/core/strategies/first_connected_strategy.ts
+class FirstConnectedStrategy {
+    constructor(strategy) {
+        this.strategy = strategy;
+    }
+    isSupported() {
+        return this.strategy.isSupported();
+    }
+    connect(minPriority, callback) {
+        var runner = this.strategy.connect(minPriority, function (error, handshake) {
+            if (handshake) {
+                runner.abort();
+            }
+            callback(error, handshake);
+        });
+        return runner;
+    }
+}
+
+;// ./src/runtimes/web/default_strategy.ts
+
+
+
+
+
+
+
+function testSupportsStrategy(strategy) {
+    return function () {
+        return strategy.isSupported();
+    };
+}
+var getDefaultStrategy = function (config, baseOptions, defineTransport) {
+    var definedTransports = {};
+    function defineTransportStrategy(name, type, priority, options, manager) {
+        var transport = defineTransport(config, name, type, priority, options, manager);
+        definedTransports[name] = transport;
+        return transport;
+    }
+    var ws_options = Object.assign({}, baseOptions, {
+        hostNonTLS: config.wsHost + ':' + config.wsPort,
+        hostTLS: config.wsHost + ':' + config.wssPort,
+        httpPath: config.wsPath,
+    });
+    var wss_options = Object.assign({}, ws_options, {
+        useTLS: true,
+    });
+    var sockjs_options = Object.assign({}, baseOptions, {
+        hostNonTLS: config.httpHost + ':' + config.httpPort,
+        hostTLS: config.httpHost + ':' + config.httpsPort,
+        httpPath: config.httpPath,
+    });
+    var timeouts = {
+        loop: true,
+        timeout: 15000,
+        timeoutLimit: 60000,
+    };
+    var ws_manager = new TransportManager({
+        minPingDelay: 10000,
+        maxPingDelay: config.activityTimeout,
+    });
+    var streaming_manager = new TransportManager({
+        lives: 2,
+        minPingDelay: 10000,
+        maxPingDelay: config.activityTimeout,
+    });
+    var ws_transport = defineTransportStrategy('ws', 'ws', 3, ws_options, ws_manager);
+    var wss_transport = defineTransportStrategy('wss', 'ws', 3, wss_options, ws_manager);
+    var sockjs_transport = defineTransportStrategy('sockjs', 'sockjs', 1, sockjs_options);
+    var xhr_streaming_transport = defineTransportStrategy('xhr_streaming', 'xhr_streaming', 1, sockjs_options, streaming_manager);
+    var xdr_streaming_transport = defineTransportStrategy('xdr_streaming', 'xdr_streaming', 1, sockjs_options, streaming_manager);
+    var xhr_polling_transport = defineTransportStrategy('xhr_polling', 'xhr_polling', 1, sockjs_options);
+    var xdr_polling_transport = defineTransportStrategy('xdr_polling', 'xdr_polling', 1, sockjs_options);
+    var ws_loop = new SequentialStrategy([ws_transport], timeouts);
+    var wss_loop = new SequentialStrategy([wss_transport], timeouts);
+    var sockjs_loop = new SequentialStrategy([sockjs_transport], timeouts);
+    var streaming_loop = new SequentialStrategy([
+        new IfStrategy(testSupportsStrategy(xhr_streaming_transport), xhr_streaming_transport, xdr_streaming_transport),
+    ], timeouts);
+    var polling_loop = new SequentialStrategy([
+        new IfStrategy(testSupportsStrategy(xhr_polling_transport), xhr_polling_transport, xdr_polling_transport),
+    ], timeouts);
+    var http_loop = new SequentialStrategy([
+        new IfStrategy(testSupportsStrategy(streaming_loop), new BestConnectedEverStrategy([
+            streaming_loop,
+            new DelayedStrategy(polling_loop, { delay: 4000 }),
+        ]), polling_loop),
+    ], timeouts);
+    var http_fallback_loop = new IfStrategy(testSupportsStrategy(http_loop), http_loop, sockjs_loop);
+    var wsStrategy;
+    if (baseOptions.useTLS) {
+        wsStrategy = new BestConnectedEverStrategy([
+            ws_loop,
+            new DelayedStrategy(http_fallback_loop, { delay: 2000 }),
+        ]);
+    }
+    else {
+        wsStrategy = new BestConnectedEverStrategy([
+            ws_loop,
+            new DelayedStrategy(wss_loop, { delay: 2000 }),
+            new DelayedStrategy(http_fallback_loop, { delay: 5000 }),
+        ]);
+    }
+    return new WebSocketPrioritizedCachedStrategy(new FirstConnectedStrategy(new IfStrategy(testSupportsStrategy(ws_transport), wsStrategy, http_fallback_loop)), definedTransports, {
+        ttl: 1800000,
+        timeline: baseOptions.timeline,
+        useTLS: baseOptions.useTLS,
+    });
+};
+/* harmony default export */ const default_strategy = (getDefaultStrategy);
+
+;// ./src/runtimes/web/transports/transport_connection_initializer.ts
+
+/* harmony default export */ function transport_connection_initializer() {
+    var self = this;
+    self.timeline.info(self.buildTimelineMessage({
+        transport: self.name + (self.options.useTLS ? 's' : ''),
+    }));
+    if (self.hooks.isInitialized()) {
+        self.changeState('initialized');
+    }
+    else if (self.hooks.file) {
+        self.changeState('initializing');
+        Dependencies.load(self.hooks.file, { useTLS: self.options.useTLS }, function (error, callback) {
+            if (self.hooks.isInitialized()) {
+                self.changeState('initialized');
+                callback(true);
+            }
+            else {
+                if (error) {
+                    self.onError(error);
+                }
+                self.onClose();
+                callback(false);
+            }
+        });
+    }
+    else {
+        self.onClose();
+    }
+}
+
+;// ./src/runtimes/web/http/http_xdomain_request.ts
+
+var hooks = {
+    getRequest: function (socket) {
+        var xdr = new window.XDomainRequest();
+        xdr.ontimeout = function () {
+            socket.emit('error', new RequestTimedOut());
+            socket.close();
+        };
+        xdr.onerror = function (e) {
+            socket.emit('error', e);
+            socket.close();
+        };
+        xdr.onprogress = function () {
+            if (xdr.responseText && xdr.responseText.length > 0) {
+                socket.onChunk(200, xdr.responseText);
+            }
+        };
+        xdr.onload = function () {
+            if (xdr.responseText && xdr.responseText.length > 0) {
+                socket.onChunk(200, xdr.responseText);
+            }
+            socket.emit('finished', 200);
+            socket.close();
+        };
+        return xdr;
+    },
+    abortRequest: function (xdr) {
+        xdr.ontimeout = xdr.onerror = xdr.onprogress = xdr.onload = null;
+        xdr.abort();
+    },
+};
+/* harmony default export */ const http_xdomain_request = (hooks);
+
+;// ./src/core/http/http_request.ts
+
+
+const MAX_BUFFER_LENGTH = 256 * 1024;
+class HTTPRequest extends Dispatcher {
+    constructor(hooks, method, url) {
+        super();
+        this.hooks = hooks;
+        this.method = method;
+        this.url = url;
+    }
+    start(payload) {
+        this.position = 0;
+        this.xhr = this.hooks.getRequest(this);
+        this.unloader = () => {
+            this.close();
+        };
+        runtime.addUnloadListener(this.unloader);
+        this.xhr.open(this.method, this.url, true);
+        if (this.xhr.setRequestHeader) {
+            this.xhr.setRequestHeader('Content-Type', 'application/json');
+        }
+        this.xhr.send(payload);
+    }
+    close() {
+        if (this.unloader) {
+            runtime.removeUnloadListener(this.unloader);
+            this.unloader = null;
+        }
+        if (this.xhr) {
+            this.hooks.abortRequest(this.xhr);
+            this.xhr = null;
+        }
+    }
+    onChunk(status, data) {
+        while (true) {
+            var chunk = this.advanceBuffer(data);
+            if (chunk) {
+                this.emit('chunk', { status: status, data: chunk });
+            }
+            else {
+                break;
+            }
+        }
+        if (this.isBufferTooLong(data)) {
+            this.emit('buffer_too_long');
+        }
+    }
+    advanceBuffer(buffer) {
+        var unreadData = buffer.slice(this.position);
+        var endOfLinePosition = unreadData.indexOf('\n');
+        if (endOfLinePosition !== -1) {
+            this.position += endOfLinePosition + 1;
+            return unreadData.slice(0, endOfLinePosition);
+        }
+        else {
+            return null;
+        }
+    }
+    isBufferTooLong(buffer) {
+        return this.position === buffer.length && buffer.length > MAX_BUFFER_LENGTH;
+    }
+}
+
+;// ./src/core/http/state.ts
+var State;
+(function (State) {
+    State[State["CONNECTING"] = 0] = "CONNECTING";
+    State[State["OPEN"] = 1] = "OPEN";
+    State[State["CLOSED"] = 3] = "CLOSED";
+})(State || (State = {}));
+/* harmony default export */ const state = (State);
+
+;// ./src/core/http/http_socket.ts
+
+
+
+var autoIncrement = 1;
+class HTTPSocket {
+    constructor(hooks, url) {
+        this.hooks = hooks;
+        this.session = randomNumber(1000) + '/' + randomString(8);
+        this.location = getLocation(url);
+        this.readyState = state.CONNECTING;
+        this.openStream();
+    }
+    send(payload) {
+        return this.sendRaw(JSON.stringify([payload]));
+    }
+    ping() {
+        this.hooks.sendHeartbeat(this);
+    }
+    close(code, reason) {
+        this.onClose(code, reason, true);
+    }
+    sendRaw(payload) {
+        if (this.readyState === state.OPEN) {
+            try {
+                runtime.createSocketRequest('POST', getUniqueURL(getSendURL(this.location, this.session))).start(payload);
+                return true;
+            }
+            catch (e) {
+                return false;
+            }
+        }
+        else {
+            return false;
+        }
+    }
+    reconnect() {
+        this.closeStream();
+        this.openStream();
+    }
+    onClose(code, reason, wasClean) {
+        this.closeStream();
+        this.readyState = state.CLOSED;
+        if (this.onclose) {
+            this.onclose({
+                code: code,
+                reason: reason,
+                wasClean: wasClean,
+            });
+        }
+    }
+    onChunk(chunk) {
+        if (chunk.status !== 200) {
+            return;
+        }
+        if (this.readyState === state.OPEN) {
+            this.onActivity();
+        }
+        var payload;
+        var type = chunk.data.slice(0, 1);
+        switch (type) {
+            case 'o':
+                payload = JSON.parse(chunk.data.slice(1) || '{}');
+                this.onOpen(payload);
+                break;
+            case 'a':
+                payload = JSON.parse(chunk.data.slice(1) || '[]');
+                for (var i = 0; i < payload.length; i++) {
+                    this.onEvent(payload[i]);
+                }
+                break;
+            case 'm':
+                payload = JSON.parse(chunk.data.slice(1) || 'null');
+                this.onEvent(payload);
+                break;
+            case 'h':
+                this.hooks.onHeartbeat(this);
+                break;
+            case 'c':
+                payload = JSON.parse(chunk.data.slice(1) || '[]');
+                this.onClose(payload[0], payload[1], true);
+                break;
+        }
+    }
+    onOpen(options) {
+        if (this.readyState === state.CONNECTING) {
+            if (options && options.hostname) {
+                this.location.base = replaceHost(this.location.base, options.hostname);
+            }
+            this.readyState = state.OPEN;
+            if (this.onopen) {
+                this.onopen();
+            }
+        }
+        else {
+            this.onClose(1006, 'Server lost session', true);
+        }
+    }
+    onEvent(event) {
+        if (this.readyState === state.OPEN && this.onmessage) {
+            this.onmessage({ data: event });
+        }
+    }
+    onActivity() {
+        if (this.onactivity) {
+            this.onactivity();
+        }
+    }
+    onError(error) {
+        if (this.onerror) {
+            this.onerror(error);
+        }
+    }
+    openStream() {
+        this.stream = runtime.createSocketRequest('POST', getUniqueURL(this.hooks.getReceiveURL(this.location, this.session)));
+        this.stream.bind('chunk', (chunk) => {
+            this.onChunk(chunk);
+        });
+        this.stream.bind('finished', (status) => {
+            this.hooks.onFinished(this, status);
+        });
+        this.stream.bind('buffer_too_long', () => {
+            this.reconnect();
+        });
+        try {
+            this.stream.start();
+        }
+        catch (error) {
+            util.defer(() => {
+                this.onError(error);
+                this.onClose(1006, 'Could not start streaming', false);
+            });
+        }
+    }
+    closeStream() {
+        if (this.stream) {
+            this.stream.unbind_all();
+            this.stream.close();
+            this.stream = null;
+        }
+    }
+}
+function getLocation(url) {
+    var parts = /([^\?]*)\/*(\??.*)/.exec(url);
+    return {
+        base: parts[1],
+        queryString: parts[2],
+    };
+}
+function getSendURL(url, session) {
+    return url.base + '/' + session + '/xhr_send';
+}
+function getUniqueURL(url) {
+    var separator = url.indexOf('?') === -1 ? '?' : '&';
+    return url + separator + 't=' + +new Date() + '&n=' + autoIncrement++;
+}
+function replaceHost(url, hostname) {
+    var urlParts = /(https?:\/\/)([^\/:]+)((\/|:)?.*)/.exec(url);
+    return urlParts[1] + hostname + urlParts[3];
+}
+function randomNumber(max) {
+    return runtime.randomInt(max);
+}
+function randomString(length) {
+    var result = [];
+    for (var i = 0; i < length; i++) {
+        result.push(randomNumber(32).toString(32));
+    }
+    return result.join('');
+}
+/* harmony default export */ const http_socket = (HTTPSocket);
+
+;// ./src/core/http/http_streaming_socket.ts
+var http_streaming_socket_hooks = {
+    getReceiveURL: function (url, session) {
+        return url.base + '/' + session + '/xhr_streaming' + url.queryString;
+    },
+    onHeartbeat: function (socket) {
+        socket.sendRaw('[]');
+    },
+    sendHeartbeat: function (socket) {
+        socket.sendRaw('[]');
+    },
+    onFinished: function (socket, status) {
+        socket.onClose(1006, 'Connection interrupted (' + status + ')', false);
+    },
+};
+/* harmony default export */ const http_streaming_socket = (http_streaming_socket_hooks);
+
+;// ./src/core/http/http_polling_socket.ts
+var http_polling_socket_hooks = {
+    getReceiveURL: function (url, session) {
+        return url.base + '/' + session + '/xhr' + url.queryString;
+    },
+    onHeartbeat: function () {
+    },
+    sendHeartbeat: function (socket) {
+        socket.sendRaw('[]');
+    },
+    onFinished: function (socket, status) {
+        if (status === 200) {
+            socket.reconnect();
+        }
+        else {
+            socket.onClose(1006, 'Connection interrupted (' + status + ')', false);
+        }
+    },
+};
+/* harmony default export */ const http_polling_socket = (http_polling_socket_hooks);
+
+;// ./src/runtimes/isomorphic/http/http_xhr_request.ts
+
+var http_xhr_request_hooks = {
+    getRequest: function (socket) {
+        var Constructor = runtime.getXHRAPI();
+        var xhr = new Constructor();
+        xhr.onreadystatechange = xhr.onprogress = function () {
+            switch (xhr.readyState) {
+                case 3:
+                    if (xhr.responseText && xhr.responseText.length > 0) {
+                        socket.onChunk(xhr.status, xhr.responseText);
+                    }
+                    break;
+                case 4:
+                    if (xhr.responseText && xhr.responseText.length > 0) {
+                        socket.onChunk(xhr.status, xhr.responseText);
+                    }
+                    socket.emit('finished', xhr.status);
+                    socket.close();
+                    break;
+            }
+        };
+        return xhr;
+    },
+    abortRequest: function (xhr) {
+        xhr.onreadystatechange = null;
+        xhr.abort();
+    },
+};
+/* harmony default export */ const http_xhr_request = (http_xhr_request_hooks);
+
+;// ./src/runtimes/isomorphic/http/http.ts
+
+
+
+
+
+var HTTP = {
+    createStreamingSocket(url) {
+        return this.createSocket(http_streaming_socket, url);
+    },
+    createPollingSocket(url) {
+        return this.createSocket(http_polling_socket, url);
+    },
+    createSocket(hooks, url) {
+        return new http_socket(hooks, url);
+    },
+    createXHR(method, url) {
+        return this.createRequest(http_xhr_request, method, url);
+    },
+    createRequest(hooks, method, url) {
+        return new HTTPRequest(hooks, method, url);
+    },
+};
+/* harmony default export */ const http_http = (HTTP);
+
+;// ./src/runtimes/web/http/http.ts
+
+
+http_http.createXDR = function (method, url) {
+    return this.createRequest(http_xdomain_request, method, url);
+};
+/* harmony default export */ const web_http_http = (http_http);
+
+;// ./src/runtimes/web/runtime.ts
+
+
+
+
+
+
+
+
+
+
+
+
+var Runtime = {
+    nextAuthCallbackID: 1,
+    auth_callbacks: {},
+    ScriptReceivers: ScriptReceivers,
+    DependenciesReceivers: DependenciesReceivers,
+    getDefaultStrategy: default_strategy,
+    Transports: transports_transports,
+    transportConnectionInitializer: transport_connection_initializer,
+    HTTPFactory: web_http_http,
+    TimelineTransport: jsonp_timeline,
+    getXHRAPI() {
+        return window.XMLHttpRequest;
+    },
+    getWebSocketAPI() {
+        return window.WebSocket || window.MozWebSocket;
+    },
+    setup(PusherClass) {
+        if (typeof window !== 'undefined') {
+            window.Pusher = PusherClass;
+            var initializeOnDocumentBody = () => {
+                this.onDocumentBody(PusherClass.ready);
+            };
+            if (!window.JSON) {
+                Dependencies.load('json2', {}, initializeOnDocumentBody);
+            }
+            else {
+                initializeOnDocumentBody();
+            }
+        }
+    },
+    getDocument() {
+        return document;
+    },
+    getProtocol() {
+        return this.getDocument().location.protocol;
+    },
+    getAuthorizers() {
+        return { ajax: xhr_auth, jsonp: jsonp_auth };
+    },
+    onDocumentBody(callback) {
+        if (document.body) {
+            callback();
+        }
+        else {
+            setTimeout(() => {
+                this.onDocumentBody(callback);
+            }, 0);
+        }
+    },
+    createJSONPRequest(url, data) {
+        return new JSONPRequest(url, data);
+    },
+    createScriptRequest(src) {
+        return new ScriptRequest(src);
+    },
+    getLocalStorage() {
+        try {
+            return window.localStorage;
+        }
+        catch (e) {
+            return undefined;
+        }
+    },
+    createXHR() {
+        if (this.getXHRAPI()) {
+            return this.createXMLHttpRequest();
+        }
+        else {
+            return this.createMicrosoftXHR();
+        }
+    },
+    createXMLHttpRequest() {
+        var Constructor = this.getXHRAPI();
+        return new Constructor();
+    },
+    createMicrosoftXHR() {
+        return new ActiveXObject('Microsoft.XMLHTTP');
+    },
+    getNetwork() {
+        return Network;
+    },
+    createWebSocket(url) {
+        var Constructor = this.getWebSocketAPI();
+        return new Constructor(url);
+    },
+    createSocketRequest(method, url) {
+        if (this.isXHRSupported()) {
+            return this.HTTPFactory.createXHR(method, url);
+        }
+        else if (this.isXDRSupported(url.indexOf('https:') === 0)) {
+            return this.HTTPFactory.createXDR(method, url);
+        }
+        else {
+            throw 'Cross-origin HTTP requests are not supported';
+        }
+    },
+    isXHRSupported() {
+        var Constructor = this.getXHRAPI();
+        return (Boolean(Constructor) && new Constructor().withCredentials !== undefined);
+    },
+    isXDRSupported(useTLS) {
+        var protocol = useTLS ? 'https:' : 'http:';
+        var documentProtocol = this.getProtocol();
+        return (Boolean(window['XDomainRequest']) && documentProtocol === protocol);
+    },
+    addUnloadListener(listener) {
+        if (window.addEventListener !== undefined) {
+            window.addEventListener('pagehide', listener, false);
+        }
+        else if (window.attachEvent !== undefined) {
+            window.attachEvent('onunload', listener);
+        }
+    },
+    removeUnloadListener(listener) {
+        if (window.addEventListener !== undefined) {
+            window.removeEventListener('pagehide', listener, false);
+        }
+        else if (window.detachEvent !== undefined) {
+            window.detachEvent('onunload', listener);
+        }
+    },
+    randomInt(max) {
+        const crypto = window.crypto || window['msCrypto'];
+        const limit = Math.floor(Math.pow(2, 32) / max) * max;
+        let random;
+        do {
+            random = crypto.getRandomValues(new Uint32Array(1))[0];
+        } while (random >= limit);
+        return random % max;
+    },
+};
+/* harmony default export */ const runtime = (Runtime);
+
+;// ./src/core/timeline/level.ts
+var TimelineLevel;
+(function (TimelineLevel) {
+    TimelineLevel[TimelineLevel["ERROR"] = 3] = "ERROR";
+    TimelineLevel[TimelineLevel["INFO"] = 6] = "INFO";
+    TimelineLevel[TimelineLevel["DEBUG"] = 7] = "DEBUG";
+})(TimelineLevel || (TimelineLevel = {}));
+/* harmony default export */ const level = (TimelineLevel);
+
+;// ./src/core/timeline/timeline.ts
+
+
+
+class Timeline {
+    constructor(key, session, options) {
+        this.key = key;
+        this.session = session;
+        this.events = [];
+        this.options = options || {};
+        this.sent = 0;
+        this.uniqueID = 0;
+    }
+    log(level, event) {
+        if (level <= this.options.level) {
+            this.events.push(extend({}, event, { timestamp: util.now() }));
+            if (this.options.limit && this.events.length > this.options.limit) {
+                this.events.shift();
+            }
+        }
+    }
+    error(event) {
+        this.log(level.ERROR, event);
+    }
+    info(event) {
+        this.log(level.INFO, event);
+    }
+    debug(event) {
+        this.log(level.DEBUG, event);
+    }
+    isEmpty() {
+        return this.events.length === 0;
+    }
+    send(sendfn, callback) {
+        var data = extend({
+            session: this.session,
+            bundle: this.sent + 1,
+            key: this.key,
+            lib: 'js',
+            version: this.options.version,
+            cluster: this.options.cluster,
+            features: this.options.features,
+            timeline: this.events,
+        }, this.options.params);
+        this.events = [];
+        sendfn(data, (error, result) => {
+            if (!error) {
+                this.sent++;
+            }
+            if (callback) {
+                callback(error, result);
+            }
+        });
+        return true;
+    }
+    generateUniqueID() {
+        this.uniqueID++;
+        return this.uniqueID;
+    }
+}
+
+;// ./src/core/strategies/transport_strategy.ts
+
+
+
+
+class TransportStrategy {
+    constructor(name, priority, transport, options) {
+        this.name = name;
+        this.priority = priority;
+        this.transport = transport;
+        this.options = options || {};
+    }
+    isSupported() {
+        return this.transport.isSupported({
+            useTLS: this.options.useTLS,
+        });
+    }
+    connect(minPriority, callback) {
+        if (!this.isSupported()) {
+            return failAttempt(new UnsupportedStrategy(), callback);
+        }
+        else if (this.priority < minPriority) {
+            return failAttempt(new TransportPriorityTooLow(), callback);
+        }
+        var connected = false;
+        var transport = this.transport.createConnection(this.name, this.priority, this.options.key, this.options);
+        var handshake = null;
+        var onInitialized = function () {
+            transport.unbind('initialized', onInitialized);
+            transport.connect();
+        };
+        var onOpen = function () {
+            handshake = factory.createHandshake(transport, function (result) {
+                connected = true;
+                unbindListeners();
+                callback(null, result);
+            });
+        };
+        var onError = function (error) {
+            unbindListeners();
+            callback(error);
+        };
+        var onClosed = function () {
+            unbindListeners();
+            var serializedTransport;
+            serializedTransport = safeJSONStringify(transport);
+            callback(new TransportClosed(serializedTransport));
+        };
+        var unbindListeners = function () {
+            transport.unbind('initialized', onInitialized);
+            transport.unbind('open', onOpen);
+            transport.unbind('error', onError);
+            transport.unbind('closed', onClosed);
+        };
+        transport.bind('initialized', onInitialized);
+        transport.bind('open', onOpen);
+        transport.bind('error', onError);
+        transport.bind('closed', onClosed);
+        transport.initialize();
+        return {
+            abort: () => {
+                if (connected) {
+                    return;
+                }
+                unbindListeners();
+                if (handshake) {
+                    handshake.close();
+                }
+                else {
+                    transport.close();
+                }
+            },
+            forceMinPriority: (p) => {
+                if (connected) {
+                    return;
+                }
+                if (this.priority < p) {
+                    if (handshake) {
+                        handshake.close();
+                    }
+                    else {
+                        transport.close();
+                    }
+                }
+            },
+        };
+    }
+}
+function failAttempt(error, callback) {
+    util.defer(function () {
+        callback(error);
+    });
+    return {
+        abort: function () { },
+        forceMinPriority: function () { },
+    };
+}
+
+;// ./src/core/strategies/strategy_builder.ts
+
+
+
+
+
+const { Transports: strategy_builder_Transports } = runtime;
+var defineTransport = function (config, name, type, priority, options, manager) {
+    var transportClass = strategy_builder_Transports[type];
+    if (!transportClass) {
+        throw new UnsupportedTransport(type);
+    }
+    var enabled = (!config.enabledTransports ||
+        arrayIndexOf(config.enabledTransports, name) !== -1) &&
+        (!config.disabledTransports ||
+            arrayIndexOf(config.disabledTransports, name) === -1);
+    var transport;
+    if (enabled) {
+        options = Object.assign({ ignoreNullOrigin: config.ignoreNullOrigin }, options);
+        transport = new TransportStrategy(name, priority, manager ? manager.getAssistant(transportClass) : transportClass, options);
+    }
+    else {
+        transport = strategy_builder_UnsupportedStrategy;
+    }
+    return transport;
+};
+var strategy_builder_UnsupportedStrategy = {
+    isSupported: function () {
+        return false;
+    },
+    connect: function (_, callback) {
+        var deferred = util.defer(function () {
+            callback(new UnsupportedStrategy());
+        });
+        return {
+            abort: function () {
+                deferred.ensureAborted();
+            },
+            forceMinPriority: function () { },
+        };
+    },
+};
+
+;// ./src/core/options.ts
+
+function validateOptions(options) {
+    if (options == null) {
+        throw 'You must pass an options object';
+    }
+    if (options.cluster == null) {
+        throw 'Options object must provide a cluster';
+    }
+    if ('disableStats' in options) {
+        logger.warn('The disableStats option is deprecated in favor of enableStats');
+    }
+}
+
+;// ./src/core/auth/user_authenticator.ts
+
+
+const composeChannelQuery = (params, authOptions) => {
+    var query = 'socket_id=' + encodeURIComponent(params.socketId);
+    for (var key in authOptions.params) {
+        query +=
+            '&' +
+                encodeURIComponent(key) +
+                '=' +
+                encodeURIComponent(authOptions.params[key]);
+    }
+    if (authOptions.paramsProvider != null) {
+        let dynamicParams = authOptions.paramsProvider();
+        for (var key in dynamicParams) {
+            query +=
+                '&' +
+                    encodeURIComponent(key) +
+                    '=' +
+                    encodeURIComponent(dynamicParams[key]);
+        }
+    }
+    return query;
+};
+const UserAuthenticator = (authOptions) => {
+    if (typeof runtime.getAuthorizers()[authOptions.transport] === 'undefined') {
+        throw `'${authOptions.transport}' is not a recognized auth transport`;
+    }
+    return (params, callback) => {
+        const query = composeChannelQuery(params, authOptions);
+        runtime.getAuthorizers()[authOptions.transport](runtime, query, authOptions, AuthRequestType.UserAuthentication, callback);
+    };
+};
+/* harmony default export */ const user_authenticator = (UserAuthenticator);
+
+;// ./src/core/auth/channel_authorizer.ts
+
+
+const channel_authorizer_composeChannelQuery = (params, authOptions) => {
+    var query = 'socket_id=' + encodeURIComponent(params.socketId);
+    query += '&channel_name=' + encodeURIComponent(params.channelName);
+    for (var key in authOptions.params) {
+        query +=
+            '&' +
+                encodeURIComponent(key) +
+                '=' +
+                encodeURIComponent(authOptions.params[key]);
+    }
+    if (authOptions.paramsProvider != null) {
+        let dynamicParams = authOptions.paramsProvider();
+        for (var key in dynamicParams) {
+            query +=
+                '&' +
+                    encodeURIComponent(key) +
+                    '=' +
+                    encodeURIComponent(dynamicParams[key]);
+        }
+    }
+    return query;
+};
+const ChannelAuthorizer = (authOptions) => {
+    if (typeof runtime.getAuthorizers()[authOptions.transport] === 'undefined') {
+        throw `'${authOptions.transport}' is not a recognized auth transport`;
+    }
+    return (params, callback) => {
+        const query = channel_authorizer_composeChannelQuery(params, authOptions);
+        runtime.getAuthorizers()[authOptions.transport](runtime, query, authOptions, AuthRequestType.ChannelAuthorization, callback);
+    };
+};
+/* harmony default export */ const channel_authorizer = (ChannelAuthorizer);
+
+;// ./src/core/auth/deprecated_channel_authorizer.ts
+const ChannelAuthorizerProxy = (pusher, authOptions, channelAuthorizerGenerator) => {
+    const deprecatedAuthorizerOptions = {
+        authTransport: authOptions.transport,
+        authEndpoint: authOptions.endpoint,
+        auth: {
+            params: authOptions.params,
+            headers: authOptions.headers,
+        },
+    };
+    return (params, callback) => {
+        const channel = pusher.channel(params.channelName);
+        const channelAuthorizer = channelAuthorizerGenerator(channel, deprecatedAuthorizerOptions);
+        channelAuthorizer.authorize(params.socketId, callback);
+    };
+};
+
+;// ./src/core/config.ts
+
+
+
+
+
+function getConfig(opts, pusher) {
+    let config = {
+        activityTimeout: opts.activityTimeout || defaults.activityTimeout,
+        cluster: opts.cluster,
+        httpPath: opts.httpPath || defaults.httpPath,
+        httpPort: opts.httpPort || defaults.httpPort,
+        httpsPort: opts.httpsPort || defaults.httpsPort,
+        pongTimeout: opts.pongTimeout || defaults.pongTimeout,
+        statsHost: opts.statsHost || defaults.stats_host,
+        unavailableTimeout: opts.unavailableTimeout || defaults.unavailableTimeout,
+        wsPath: opts.wsPath || defaults.wsPath,
+        wsPort: opts.wsPort || defaults.wsPort,
+        wssPort: opts.wssPort || defaults.wssPort,
+        enableStats: getEnableStatsConfig(opts),
+        httpHost: getHttpHost(opts),
+        useTLS: shouldUseTLS(opts),
+        wsHost: getWebsocketHost(opts),
+        userAuthenticator: buildUserAuthenticator(opts),
+        channelAuthorizer: buildChannelAuthorizer(opts, pusher),
+    };
+    if ('disabledTransports' in opts)
+        config.disabledTransports = opts.disabledTransports;
+    if ('enabledTransports' in opts)
+        config.enabledTransports = opts.enabledTransports;
+    if ('ignoreNullOrigin' in opts)
+        config.ignoreNullOrigin = opts.ignoreNullOrigin;
+    if ('timelineParams' in opts)
+        config.timelineParams = opts.timelineParams;
+    if ('nacl' in opts) {
+        config.nacl = opts.nacl;
+    }
+    return config;
+}
+function getHttpHost(opts) {
+    if (opts.httpHost) {
+        return opts.httpHost;
+    }
+    if (opts.cluster) {
+        return `sockjs-${opts.cluster}.pusher.com`;
+    }
+    return defaults.httpHost;
+}
+function getWebsocketHost(opts) {
+    if (opts.wsHost) {
+        return opts.wsHost;
+    }
+    return getWebsocketHostFromCluster(opts.cluster);
+}
+function getWebsocketHostFromCluster(cluster) {
+    return `ws-${cluster}.pusher.com`;
+}
+function shouldUseTLS(opts) {
+    if (runtime.getProtocol() === 'https:') {
+        return true;
+    }
+    else if (opts.forceTLS === false) {
+        return false;
+    }
+    return true;
+}
+function getEnableStatsConfig(opts) {
+    if ('enableStats' in opts) {
+        return opts.enableStats;
+    }
+    if ('disableStats' in opts) {
+        return !opts.disableStats;
+    }
+    return false;
+}
+const hasCustomHandler = (auth) => {
+    return 'customHandler' in auth && auth['customHandler'] != null;
+};
+function buildUserAuthenticator(opts) {
+    const userAuthentication = Object.assign(Object.assign({}, defaults.userAuthentication), opts.userAuthentication);
+    if (hasCustomHandler(userAuthentication)) {
+        return userAuthentication['customHandler'];
+    }
+    return user_authenticator(userAuthentication);
+}
+function buildChannelAuth(opts, pusher) {
+    let channelAuthorization;
+    if ('channelAuthorization' in opts) {
+        channelAuthorization = Object.assign(Object.assign({}, defaults.channelAuthorization), opts.channelAuthorization);
+    }
+    else {
+        channelAuthorization = {
+            transport: opts.authTransport || defaults.authTransport,
+            endpoint: opts.authEndpoint || defaults.authEndpoint,
+        };
+        if ('auth' in opts) {
+            if ('params' in opts.auth)
+                channelAuthorization.params = opts.auth.params;
+            if ('headers' in opts.auth)
+                channelAuthorization.headers = opts.auth.headers;
+        }
+        if ('authorizer' in opts) {
+            channelAuthorization.customHandler = ChannelAuthorizerProxy(pusher, channelAuthorization, opts.authorizer);
+        }
+    }
+    return channelAuthorization;
+}
+function buildChannelAuthorizer(opts, pusher) {
+    const channelAuthorization = buildChannelAuth(opts, pusher);
+    if (hasCustomHandler(channelAuthorization)) {
+        return channelAuthorization['customHandler'];
+    }
+    return channel_authorizer(channelAuthorization);
+}
+
+;// ./src/core/watchlist.ts
+
+
+class WatchlistFacade extends Dispatcher {
+    constructor(pusher) {
+        super(function (eventName, data) {
+            logger.debug(`No callbacks on watchlist events for ${eventName}`);
+        });
+        this.pusher = pusher;
+        this.bindWatchlistInternalEvent();
+    }
+    handleEvent(pusherEvent) {
+        pusherEvent.data.events.forEach((watchlistEvent) => {
+            this.emit(watchlistEvent.name, watchlistEvent);
+        });
+    }
+    bindWatchlistInternalEvent() {
+        this.pusher.connection.bind('message', (pusherEvent) => {
+            var eventName = pusherEvent.event;
+            if (eventName === 'pusher_internal:watchlist_events') {
+                this.handleEvent(pusherEvent);
+            }
+        });
+    }
+}
+
+;// ./src/core/utils/flat_promise.ts
+function flatPromise() {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return { promise, resolve, reject };
+}
+/* harmony default export */ const flat_promise = (flatPromise);
+
+;// ./src/core/user.ts
+
+
+
+
+
+
+class UserFacade extends Dispatcher {
+    constructor(pusher) {
+        super(function (eventName, data) {
+            logger.debug('No callbacks on user for ' + eventName);
+        });
+        this.signin_requested = false;
+        this.user_data = null;
+        this.serverToUserChannel = null;
+        this.signinDonePromise = null;
+        this._signinDoneResolve = null;
+        this._onAuthorize = (err, authData) => {
+            if (err) {
+                logger.warn(`Error during signin: ${err}`);
+                this.emit('pusher:signin_error', Object.assign({}, {
+                    type: 'AuthError',
+                    error: err.message,
+                }, err instanceof HTTPAuthError ? { status: err.status } : {}));
+                this._cleanup();
+                return;
+            }
+            this.pusher.send_event('pusher:signin', {
+                auth: authData.auth,
+                user_data: authData.user_data,
+            });
+        };
+        this.pusher = pusher;
+        this.pusher.connection.bind('state_change', ({ previous, current }) => {
+            if (previous !== 'connected' && current === 'connected') {
+                this._signin();
+            }
+            if (previous === 'connected' && current !== 'connected') {
+                this._cleanup();
+                this._newSigninPromiseIfNeeded();
+            }
+        });
+        this.watchlist = new WatchlistFacade(pusher);
+        this.pusher.connection.bind('message', (event) => {
+            var eventName = event.event;
+            if (eventName === 'pusher:signin_success') {
+                this._onSigninSuccess(event.data);
+            }
+            if (this.serverToUserChannel &&
+                this.serverToUserChannel.name === event.channel) {
+                this.serverToUserChannel.handleEvent(event);
+            }
+        });
+    }
+    signin() {
+        if (this.signin_requested) {
+            return;
+        }
+        this.signin_requested = true;
+        this._signin();
+    }
+    _signin() {
+        if (!this.signin_requested) {
+            return;
+        }
+        this._newSigninPromiseIfNeeded();
+        if (this.pusher.connection.state !== 'connected') {
+            return;
+        }
+        this.pusher.config.userAuthenticator({
+            socketId: this.pusher.connection.socket_id,
+        }, this._onAuthorize);
+    }
+    _onSigninSuccess(data) {
+        try {
+            this.user_data = JSON.parse(data.user_data);
+        }
+        catch (e) {
+            logger.error(`Failed parsing user data after signin: ${data.user_data}`);
+            this._cleanup();
+            return;
+        }
+        if (typeof this.user_data.id !== 'string' || this.user_data.id === '') {
+            logger.error(`user_data doesn't contain an id. user_data: ${this.user_data}`);
+            this._cleanup();
+            return;
+        }
+        this._signinDoneResolve();
+        this._subscribeChannels();
+    }
+    _subscribeChannels() {
+        const ensure_subscribed = (channel) => {
+            if (channel.subscriptionPending && channel.subscriptionCancelled) {
+                channel.reinstateSubscription();
+            }
+            else if (!channel.subscriptionPending &&
+                this.pusher.connection.state === 'connected') {
+                channel.subscribe();
+            }
+        };
+        this.serverToUserChannel = new Channel(`#server-to-user-${this.user_data.id}`, this.pusher);
+        this.serverToUserChannel.bind_global((eventName, data) => {
+            if (eventName.indexOf('pusher_internal:') === 0 ||
+                eventName.indexOf('pusher:') === 0) {
+                return;
+            }
+            this.emit(eventName, data);
+        });
+        ensure_subscribed(this.serverToUserChannel);
+    }
+    _cleanup() {
+        this.user_data = null;
+        if (this.serverToUserChannel) {
+            this.serverToUserChannel.unbind_all();
+            this.serverToUserChannel.disconnect();
+            this.serverToUserChannel = null;
+        }
+        if (this.signin_requested) {
+            this._signinDoneResolve();
+        }
+    }
+    _newSigninPromiseIfNeeded() {
+        if (!this.signin_requested) {
+            return;
+        }
+        if (this.signinDonePromise && !this.signinDonePromise.done) {
+            return;
+        }
+        const { promise, resolve, reject: _ } = flat_promise();
+        promise.done = false;
+        const setDone = () => {
+            promise.done = true;
+        };
+        promise.then(setDone).catch(setDone);
+        this.signinDonePromise = promise;
+        this._signinDoneResolve = resolve;
+    }
+}
+
+;// ./src/core/pusher.ts
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Pusher {
+    static ready() {
+        Pusher.isReady = true;
+        for (var i = 0, l = Pusher.instances.length; i < l; i++) {
+            Pusher.instances[i].connect();
+        }
+    }
+    static getClientFeatures() {
+        return keys(filterObject({ ws: runtime.Transports.ws }, function (t) {
+            return t.isSupported({});
+        }));
+    }
+    constructor(app_key, options) {
+        checkAppKey(app_key);
+        validateOptions(options);
+        this.key = app_key;
+        this.options = options;
+        this.config = getConfig(this.options, this);
+        this.channels = factory.createChannels();
+        this.global_emitter = new Dispatcher();
+        this.sessionID = runtime.randomInt(1000000000);
+        this.timeline = new Timeline(this.key, this.sessionID, {
+            cluster: this.config.cluster,
+            features: Pusher.getClientFeatures(),
+            params: this.config.timelineParams || {},
+            limit: 50,
+            level: level.INFO,
+            version: defaults.VERSION,
+        });
+        if (this.config.enableStats) {
+            this.timelineSender = factory.createTimelineSender(this.timeline, {
+                host: this.config.statsHost,
+                path: '/timeline/v2/' + runtime.TimelineTransport.name,
+            });
+        }
+        var getStrategy = (options) => {
+            return runtime.getDefaultStrategy(this.config, options, defineTransport);
+        };
+        this.connection = factory.createConnectionManager(this.key, {
+            getStrategy: getStrategy,
+            timeline: this.timeline,
+            activityTimeout: this.config.activityTimeout,
+            pongTimeout: this.config.pongTimeout,
+            unavailableTimeout: this.config.unavailableTimeout,
+            useTLS: Boolean(this.config.useTLS),
+        });
+        this.connection.bind('connected', () => {
+            this.subscribeAll();
+            if (this.timelineSender) {
+                this.timelineSender.send(this.connection.isUsingTLS());
+            }
+        });
+        this.connection.bind('message', (event) => {
+            var eventName = event.event;
+            var internal = eventName.indexOf('pusher_internal:') === 0;
+            if (event.channel) {
+                var channel = this.channel(event.channel);
+                if (channel) {
+                    channel.handleEvent(event);
+                }
+            }
+            if (!internal) {
+                this.global_emitter.emit(event.event, event.data);
+            }
+        });
+        this.connection.bind('connecting', () => {
+            this.channels.disconnect();
+        });
+        this.connection.bind('disconnected', () => {
+            this.channels.disconnect();
+        });
+        this.connection.bind('error', (err) => {
+            logger.warn(err);
+        });
+        Pusher.instances.push(this);
+        this.timeline.info({ instances: Pusher.instances.length });
+        this.user = new UserFacade(this);
+        if (Pusher.isReady) {
+            this.connect();
+        }
+    }
+    switchCluster(options) {
+        const { appKey, cluster } = options;
+        this.key = appKey;
+        this.options = Object.assign(Object.assign({}, this.options), { cluster });
+        this.config = getConfig(this.options, this);
+        this.connection.switchCluster(this.key);
+    }
+    channel(name) {
+        return this.channels.find(name);
+    }
+    allChannels() {
+        return this.channels.all();
+    }
+    connect() {
+        this.connection.connect();
+        if (this.timelineSender) {
+            if (!this.timelineSenderTimer) {
+                var usingTLS = this.connection.isUsingTLS();
+                var timelineSender = this.timelineSender;
+                this.timelineSenderTimer = new PeriodicTimer(60000, function () {
+                    timelineSender.send(usingTLS);
+                });
+            }
+        }
+    }
+    disconnect() {
+        this.connection.disconnect();
+        if (this.timelineSenderTimer) {
+            this.timelineSenderTimer.ensureAborted();
+            this.timelineSenderTimer = null;
+        }
+    }
+    bind(event_name, callback, context) {
+        this.global_emitter.bind(event_name, callback, context);
+        return this;
+    }
+    unbind(event_name, callback, context) {
+        this.global_emitter.unbind(event_name, callback, context);
+        return this;
+    }
+    bind_global(callback) {
+        this.global_emitter.bind_global(callback);
+        return this;
+    }
+    unbind_global(callback) {
+        this.global_emitter.unbind_global(callback);
+        return this;
+    }
+    unbind_all(callback) {
+        this.global_emitter.unbind_all();
+        return this;
+    }
+    subscribeAll() {
+        var channelName;
+        for (channelName in this.channels.channels) {
+            if (this.channels.channels.hasOwnProperty(channelName)) {
+                this.subscribe(channelName);
+            }
+        }
+    }
+    subscribe(channel_name) {
+        var channel = this.channels.add(channel_name, this);
+        if (channel.subscriptionPending && channel.subscriptionCancelled) {
+            channel.reinstateSubscription();
+        }
+        else if (!channel.subscriptionPending &&
+            this.connection.state === 'connected') {
+            channel.subscribe();
+        }
+        return channel;
+    }
+    unsubscribe(channel_name) {
+        var channel = this.channels.find(channel_name);
+        if (channel && channel.subscriptionPending) {
+            channel.cancelSubscription();
+        }
+        else {
+            channel = this.channels.remove(channel_name);
+            if (channel && channel.subscribed) {
+                channel.unsubscribe();
+            }
+        }
+    }
+    send_event(event_name, data, channel) {
+        return this.connection.send_event(event_name, data, channel);
+    }
+    shouldUseTLS() {
+        return this.config.useTLS;
+    }
+    signin() {
+        this.user.signin();
+    }
+}
+Pusher.instances = [];
+Pusher.isReady = false;
+Pusher.logToConsole = false;
+Pusher.Runtime = runtime;
+Pusher.ScriptReceivers = runtime.ScriptReceivers;
+Pusher.DependenciesReceivers = runtime.DependenciesReceivers;
+Pusher.auth_callbacks = runtime.auth_callbacks;
+/* harmony default export */ const pusher = (Pusher);
+function checkAppKey(key) {
+    if (key === null || key === undefined) {
+        throw 'You must pass your app key when you instantiate Pusher.';
+    }
+}
+runtime.setup(Pusher);
+
+
+/***/ }
+
+/******/ 	});
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __nested_webpack_require_142595__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			// no module.id needed
+/******/ 			// no module.loaded needed
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		__webpack_modules__[moduleId].call(module.exports, module, module.exports, __nested_webpack_require_142595__);
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	/* webpack/runtime/define property getters */
+/******/ 	(() => {
+/******/ 		// define getter functions for harmony exports
+/******/ 		__nested_webpack_require_142595__.d = (exports, definition) => {
+/******/ 			for(var key in definition) {
+/******/ 				if(__nested_webpack_require_142595__.o(definition, key) && !__nested_webpack_require_142595__.o(exports, key)) {
+/******/ 					Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
+/******/ 				}
+/******/ 			}
+/******/ 		};
+/******/ 	})();
+/******/ 	
+/******/ 	/* webpack/runtime/hasOwnProperty shorthand */
+/******/ 	(() => {
+/******/ 		__nested_webpack_require_142595__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
+/******/ 	})();
+/******/ 	
+/************************************************************************/
+/******/ 	
+/******/ 	// startup
+/******/ 	// Load entry module and return exports
+/******/ 	// This entry module used 'module' so it can't be inlined
+/******/ 	var __webpack_exports__ = __nested_webpack_require_142595__(721);
+/******/ 	
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+//# sourceMappingURL=pusher.js.map
+
+/***/ }),
+
 /***/ "./node_modules/quill/dist/quill.js":
 /*!******************************************!*\
   !*** ./node_modules/quill/dist/quill.js ***!
@@ -127017,6 +133476,36 @@ var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js
 
 /***/ }),
 
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css":
+/*!****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css ***!
+  \****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_style_index_0_id_46d0468c_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_style_index_0_id_46d0468c_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_style_index_0_id_46d0468c_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
 /***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css":
 /*!*****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css ***!
@@ -127164,6 +133653,36 @@ var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js
 
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_style_index_0_id_88698d0e_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css":
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_style_index_0_id_500d6ba4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_style_index_0_id_500d6ba4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_style_index_0_id_500d6ba4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
 
 /***/ }),
 
@@ -127794,6 +134313,36 @@ var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js
 
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_FilterBar_vue_vue_type_style_index_0_id_660dd119_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css":
+/*!************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css ***!
+  \************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
 
 /***/ }),
 
@@ -143368,6 +149917,47 @@ component.options.__file = "resources/assets/js/components/views/Clientes/includ
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue":
+/*!***********************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue ***!
+  \***********************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./SolapaWhatsapp.vue?vue&type=template&id=46d0468c */ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c");
+/* harmony import */ var _SolapaWhatsapp_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./SolapaWhatsapp.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js");
+/* harmony import */ var _SolapaWhatsapp_vue_vue_type_style_index_0_id_46d0468c_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css */ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _SolapaWhatsapp_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__.render,
+  _SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  null,
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/views/Clientes/includes/TelEmail.vue":
 /*!*****************************************************************************!*\
   !*** ./resources/assets/js/components/views/Clientes/includes/TelEmail.vue ***!
@@ -144115,6 +150705,47 @@ var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__
 /* hot reload */
 if (false) { var api; }
 component.options.__file = "resources/assets/js/components/views/Informes/ReqEmp/Listado.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue":
+/*!**********************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue ***!
+  \**********************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true");
+/* harmony import */ var _ConfigArchivado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./ConfigArchivado.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js");
+/* harmony import */ var _ConfigArchivado_vue_vue_type_style_index_0_id_500d6ba4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _ConfigArchivado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render,
+  _ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  "500d6ba4",
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue"
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
 
 /***/ }),
@@ -145565,6 +152196,47 @@ component.options.__file = "resources/assets/js/components/views/Usuarios/includ
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue":
+/*!*******************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Bandeja.vue ***!
+  \*******************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Bandeja.vue?vue&type=template&id=deadcd3c */ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c");
+/* harmony import */ var _Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./Bandeja.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js");
+/* harmony import */ var _Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css */ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__.render,
+  _Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  null,
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Whatsapp/Bandeja.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/404.vue?vue&type=script&lang=js":
 /*!************************************************************************!*\
   !*** ./resources/assets/js/components/404.vue?vue&type=script&lang=js ***!
@@ -146189,6 +152861,22 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js":
+/*!***********************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js ***!
+  \***********************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SolapaWhatsapp.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=script&lang=js":
 /*!*****************************************************************************************************!*\
   !*** ./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=script&lang=js ***!
@@ -146490,6 +153178,22 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Listado.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue?vue&type=script&lang=js");
  /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js":
+/*!**********************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js ***!
+  \**********************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./ConfigArchivado.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
 
 /***/ }),
 
@@ -147066,6 +153770,22 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_FilterBar_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./FilterBar.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Usuarios/includes/FilterBar.vue?vue&type=script&lang=js");
  /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_FilterBar_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js":
+/*!*******************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js ***!
+  \*******************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
 
 /***/ }),
 
@@ -147698,6 +154418,23 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c":
+/*!*****************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c ***!
+  \*****************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_template_id_46d0468c__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SolapaWhatsapp.vue?vue&type=template&id=46d0468c */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=template&id=46d0468c");
+
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=template&id=607bcec7":
 /*!***********************************************************************************************************!*\
   !*** ./resources/assets/js/components/views/Clientes/includes/TelEmail.vue?vue&type=template&id=607bcec7 ***!
@@ -148017,6 +154754,23 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_template_id_88698d0e_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
 /* harmony export */ });
 /* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_template_id_88698d0e_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Listado.vue?vue&type=template&id=88698d0e&scoped=true */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue?vue&type=template&id=88698d0e&scoped=true");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true":
+/*!****************************************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true ***!
+  \****************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_template_id_500d6ba4_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=template&id=500d6ba4&scoped=true");
 
 
 /***/ }),
@@ -148633,6 +155387,23 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c":
+/*!*************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c ***!
+  \*************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_template_id_deadcd3c__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=template&id=deadcd3c */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=template&id=deadcd3c");
+
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/TopMenu.vue?vue&type=style&index=0&id=628d6a6d&lang=scss":
 /*!*************************************************************************************************!*\
   !*** ./resources/assets/js/components/TopMenu.vue?vue&type=style&index=0&id=628d6a6d&lang=scss ***!
@@ -148958,6 +155729,19 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css":
+/*!*******************************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css ***!
+  \*******************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SolapaWhatsapp_vue_vue_type_style_index_0_id_46d0468c_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Clientes/includes/SolapaWhatsapp.vue?vue&type=style&index=0&id=46d0468c&lang=css");
+
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css":
 /*!********************************************************************************************************!*\
   !*** ./resources/assets/js/components/views/Dashboard.vue?vue&type=style&index=0&id=6d0239cc&lang=css ***!
@@ -149019,6 +155803,19 @@ __webpack_require__.r(__webpack_exports__);
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Listado_vue_vue_type_style_index_0_id_88698d0e_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Listado.vue?vue&type=style&index=0&id=88698d0e&scoped=true&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue?vue&type=style&index=0&id=88698d0e&scoped=true&lang=css");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css":
+/*!******************************************************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css ***!
+  \******************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ConfigArchivado_vue_vue_type_style_index_0_id_500d6ba4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue?vue&type=style&index=0&id=500d6ba4&scoped=true&lang=css");
 
 
 /***/ }),
@@ -149292,6 +156089,19 @@ __webpack_require__.r(__webpack_exports__);
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_FilterBar_vue_vue_type_style_index_0_id_660dd119_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./FilterBar.vue?vue&type=style&index=0&id=660dd119&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Usuarios/includes/FilterBar.vue?vue&type=style&index=0&id=660dd119&lang=css");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css":
+/*!***************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css ***!
+  \***************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css");
 
 
 /***/ }),
@@ -208410,6 +215220,1053 @@ function styleChanged(style, prevStyle) {
 
 //# sourceMappingURL=helpers.segment.js.map
 
+
+/***/ }),
+
+/***/ "./node_modules/laravel-echo/dist/echo.js":
+/*!************************************************!*\
+  !*** ./node_modules/laravel-echo/dist/echo.js ***!
+  \************************************************/
+/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "Channel": () => (/* binding */ e),
+/* harmony export */   "Connector": () => (/* binding */ y),
+/* harmony export */   "EventFormatter": () => (/* binding */ t),
+/* harmony export */   "default": () => (/* binding */ B)
+/* harmony export */ });
+// src/channel/channel.ts
+var e = class {
+	constructor() {
+		this.notificationCreatedEvent = ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated";
+	}
+	listenForWhisper(e, t) {
+		return this.listen(".client-" + e, t);
+	}
+	notification(e) {
+		return this.listen(this.notificationCreatedEvent, e);
+	}
+	stopListeningForNotification(e) {
+		return this.stopListening(this.notificationCreatedEvent, e);
+	}
+	stopListeningForWhisper(e, t) {
+		return this.stopListening(".client-" + e, t);
+	}
+}, t = class {
+	constructor(e) {
+		this.namespace = e;
+	}
+	format(e) {
+		return [".", "\\"].includes(e.charAt(0)) ? e.substring(1) : (this.namespace && (e = this.namespace + "." + e), e.replace(/\./g, "\\"));
+	}
+	setNamespace(e) {
+		this.namespace = e;
+	}
+};
+// src/util/index.ts
+function n(e) {
+	try {
+		return Reflect.construct(String, [], e), !0;
+	} catch {
+		return !1;
+	}
+}
+// src/channel/mercure-channel.ts
+var r = class extends e {
+	constructor(e, n, r) {
+		super(), this.listeners = /* @__PURE__ */ new Map(), this.subscribedCallbacks = [], this.errorCallbacks = [], this.name = e, this.options = n, this.whisperer = r, this.eventFormatter = new t(this.options.namespace);
+	}
+	listen(e, t) {
+		let n = this.eventFormatter.format(e);
+		return this.listeners.set(n, [...this.listeners.get(n) ?? [], t]), this;
+	}
+	stopListening(e, t) {
+		let n = this.eventFormatter.format(e);
+		if (!t) this.listeners.delete(n);
+		else {
+			let e = (this.listeners.get(n) ?? []).filter((e) => e !== t);
+			e.length === 0 ? this.listeners.delete(n) : this.listeners.set(n, e);
+		}
+		return this;
+	}
+	subscribed(e) {
+		return this.subscribedCallbacks.push(e), this;
+	}
+	error(e) {
+		return this.errorCallbacks.push(e), this;
+	}
+	whisper(e, t) {
+		throw Error("Public Mercure channels do not support whisper(): use a private or presence channel, whose members are granted a whisper topic.");
+	}
+	listenForWhisper(e, t) {
+		return console.warn(`listenForWhisper("${e}"): public Mercure channels cannot receive whispers, so this listener will never fire.`), super.listenForWhisper(e, t);
+	}
+	dispatch(e, t) {
+		(this.listeners.get(e) ?? []).forEach((e) => e(t));
+	}
+	notifySubscribed() {
+		this.subscribedCallbacks.forEach((e) => e());
+	}
+	notifyError(e) {
+		this.errorCallbacks.forEach((t) => t(e));
+	}
+}, i = class extends r {
+	whisper(e, t) {
+		if (!this.whisperer) throw Error(`whisper("${e}"): this channel was constructed without a connector to publish through.`);
+		return this.whisperer.whisper(this.name, e, t), this;
+	}
+	listenForWhisper(e, t) {
+		return this.whisperer?.listenForWhispers(this.name), this.listen(".client-" + e, t);
+	}
+}, a = class extends i {}, o = class extends i {
+	constructor(...e) {
+		super(...e), this.hereCallbacks = [], this.joiningCallbacks = [], this.leavingCallbacks = [], this.members = /* @__PURE__ */ new Map(), this.memberCounts = /* @__PURE__ */ new Map(), this.seeded = !1;
+	}
+	here(e) {
+		return this.hereCallbacks.push(e), this.seeded && this.invoke(e, this.uniqueMembers()), this;
+	}
+	joining(e) {
+		return this.joiningCallbacks.push(e), this;
+	}
+	leaving(e) {
+		return this.leavingCallbacks.push(e), this;
+	}
+	setInitialMembers(e) {
+		this.members = new Map(e.map(([e, t]) => [e, s(t)])), this.memberCounts = /* @__PURE__ */ new Map();
+		for (let e of this.members.values()) this.memberCounts.set(e.key, (this.memberCounts.get(e.key) ?? 0) + 1);
+		this.seeded = !0, this.hereCallbacks.forEach((e) => this.invoke(e, this.uniqueMembers()));
+	}
+	applySubscriptionEvent(e, t, n) {
+		if (t) {
+			if (this.members.has(e)) return;
+			let t = s(n ?? {}), r = (this.memberCounts.get(t.key) ?? 0) + 1;
+			this.members.set(e, t), this.memberCounts.set(t.key, r), r === 1 && this.joiningCallbacks.forEach((e) => this.invoke(e, t.info));
+		} else {
+			let t = this.members.get(e);
+			if (!t) return;
+			let n = (this.memberCounts.get(t.key) ?? 1) - 1;
+			this.members.delete(e), n <= 0 ? (this.memberCounts.delete(t.key), this.leavingCallbacks.forEach((e) => this.invoke(e, t.info))) : this.memberCounts.set(t.key, n);
+		}
+	}
+	uniqueMembers() {
+		let e = /* @__PURE__ */ new Set(), t = [];
+		for (let n of this.members.values()) e.has(n.key) || (e.add(n.key), t.push(n.info));
+		return t;
+	}
+	invoke(e, t) {
+		try {
+			e(t);
+		} catch (e) {
+			console.error(`A "${this.name}" presence callback threw:`, e);
+		}
+	}
+};
+function s(e) {
+	if (typeof e == "object" && e && "user_id" in e && typeof e.user_id == "string") {
+		let t = e;
+		return {
+			key: "user:" + t.user_id,
+			info: t.user_info
+		};
+	}
+	return {
+		key: "payload:" + (JSON.stringify(e) ?? "undefined"),
+		info: e
+	};
+}
+// src/channel/pusher-channel.ts
+var c = class extends e {
+	constructor(e, n, r) {
+		super(), this.name = n, this.pusher = e, this.options = r, this.eventFormatter = new t(this.options.namespace), this.subscribe();
+	}
+	subscribe() {
+		this.subscription = this.pusher.subscribe(this.name);
+	}
+	unsubscribe() {
+		this.pusher.unsubscribe(this.name);
+	}
+	listen(e, t) {
+		return this.on(this.eventFormatter.format(e), t), this;
+	}
+	listenToAll(e) {
+		return this.subscription.bind_global((t, n) => {
+			if (t.startsWith("pusher:")) return;
+			let r = String(this.options.namespace ?? "").replace(/\./g, "\\");
+			e(t.startsWith(r) ? t.substring(r.length + 1) : "." + t, n);
+		}), this;
+	}
+	stopListening(e, t) {
+		return t ? this.subscription.unbind(this.eventFormatter.format(e), t) : this.subscription.unbind(this.eventFormatter.format(e)), this;
+	}
+	stopListeningToAll(e) {
+		return e ? this.subscription.unbind_global(e) : this.subscription.unbind_global(), this;
+	}
+	subscribed(e) {
+		return this.on("pusher:subscription_succeeded", () => {
+			e();
+		}), this;
+	}
+	error(e) {
+		return this.on("pusher:subscription_error", (t) => {
+			e(t);
+		}), this;
+	}
+	on(e, t) {
+		return this.subscription.bind(e, t), this;
+	}
+}, l = class extends c {
+	whisper(e, t) {
+		return this.pusher.channels.channels[this.name].trigger(`client-${e}`, t), this;
+	}
+}, u = class extends c {
+	whisper(e, t) {
+		return this.pusher.channels.channels[this.name].trigger(`client-${e}`, t), this;
+	}
+}, d = class extends l {
+	here(e) {
+		return this.on("pusher:subscription_succeeded", (t) => {
+			e(Object.keys(t.members).map((e) => t.members[e]));
+		}), this;
+	}
+	joining(e) {
+		return this.on("pusher:member_added", (t) => {
+			e(t.info);
+		}), this;
+	}
+	whisper(e, t) {
+		return this.pusher.channels.channels[this.name].trigger(`client-${e}`, t), this;
+	}
+	leaving(e) {
+		return this.on("pusher:member_removed", (t) => {
+			e(t.info);
+		}), this;
+	}
+}, f = class extends e {
+	constructor(e, n, r) {
+		super(), this.events = {}, this.listeners = {}, this.name = n, this.socket = e, this.options = r, this.eventFormatter = new t(this.options.namespace), this.subscribe();
+	}
+	subscribe() {
+		this.socket.emit("subscribe", {
+			channel: this.name,
+			auth: this.options.auth || {}
+		});
+	}
+	unsubscribe() {
+		this.unbind(), this.socket.emit("unsubscribe", {
+			channel: this.name,
+			auth: this.options.auth || {}
+		});
+	}
+	listen(e, t) {
+		return this.on(this.eventFormatter.format(e), t), this;
+	}
+	stopListening(e, t) {
+		return this.unbindEvent(this.eventFormatter.format(e), t), this;
+	}
+	subscribed(e) {
+		return this.on("connect", (t) => {
+			e(t);
+		}), this;
+	}
+	error(e) {
+		return this;
+	}
+	on(e, t) {
+		return this.listeners[e] = this.listeners[e] || [], this.events[e] || (this.events[e] = (t, n) => {
+			this.name === t && this.listeners[e] && this.listeners[e].forEach((e) => e(n));
+		}, this.socket.on(e, this.events[e])), this.listeners[e].push(t), this;
+	}
+	unbind() {
+		Object.keys(this.events).forEach((e) => {
+			this.unbindEvent(e);
+		});
+	}
+	unbindEvent(e, t) {
+		this.listeners[e] = this.listeners[e] || [], t && (this.listeners[e] = this.listeners[e].filter((e) => e !== t)), t && this.listeners[e].length !== 0 || (this.events[e] && (this.socket.removeListener(e, this.events[e]), delete this.events[e]), delete this.listeners[e]);
+	}
+}, p = class extends f {
+	whisper(e, t) {
+		return this.socket.emit("client event", {
+			channel: this.name,
+			event: `client-${e}`,
+			data: t
+		}), this;
+	}
+}, m = class extends p {
+	here(e) {
+		return this.on("presence:subscribed", (t) => {
+			e(t.map((e) => e.user_info));
+		}), this;
+	}
+	joining(e) {
+		return this.on("presence:joining", (t) => e(t.user_info)), this;
+	}
+	whisper(e, t) {
+		return this.socket.emit("client event", {
+			channel: this.name,
+			event: `client-${e}`,
+			data: t
+		}), this;
+	}
+	leaving(e) {
+		return this.on("presence:leaving", (t) => e(t.user_info)), this;
+	}
+}, h = class extends e {
+	subscribe() {}
+	unsubscribe() {}
+	listen(e, t) {
+		return this;
+	}
+	listenToAll(e) {
+		return this;
+	}
+	stopListening(e, t) {
+		return this;
+	}
+	subscribed(e) {
+		return this;
+	}
+	error(e) {
+		return this;
+	}
+	on(e, t) {
+		return this;
+	}
+}, g = class extends h {
+	whisper(e, t) {
+		return this;
+	}
+}, _ = class extends h {
+	whisper(e, t) {
+		return this;
+	}
+}, v = class extends g {
+	here(e) {
+		return this;
+	}
+	joining(e) {
+		return this;
+	}
+	whisper(e, t) {
+		return this;
+	}
+	leaving(e) {
+		return this;
+	}
+}, y = class e {
+	static {
+		this._defaultOptions = {
+			auth: { headers: {} },
+			authEndpoint: "/broadcasting/auth",
+			userAuthentication: {
+				endpoint: "/broadcasting/user-auth",
+				headers: {}
+			},
+			csrfToken: null,
+			bearerToken: null,
+			host: null,
+			key: null,
+			namespace: "App.Events"
+		};
+	}
+	constructor(e) {
+		this.setOptions(e), this.connect();
+	}
+	setOptions(t) {
+		this.options = {
+			...e._defaultOptions,
+			...t,
+			broadcaster: t.broadcaster
+		};
+		let n = this.csrfToken();
+		n && (this.options.auth.headers["X-CSRF-TOKEN"] = n, this.options.userAuthentication.headers["X-CSRF-TOKEN"] = n), n = this.options.bearerToken, n && (this.options.auth.headers.Authorization = "Bearer " + n, this.options.userAuthentication.headers.Authorization = "Bearer " + n);
+	}
+	csrfToken() {
+		return typeof window < "u" && window.Laravel?.csrfToken ? window.Laravel.csrfToken : this.options.csrfToken ? this.options.csrfToken : typeof document < "u" && typeof document.querySelector == "function" ? document.querySelector("meta[name=\"csrf-token\"]")?.getAttribute("content") ?? null : null;
+	}
+}, b = "/.well-known/mercure", x = 3e4, S = 100, C = "mercure", w = "private-encrypted-", T = "client-", E = class extends y {
+	constructor(...e) {
+		super(...e), this.channels = Object.create(null), this.eventSource = null, this.lastEventId = "", this.whisperEventSources = /* @__PURE__ */ new Map(), this.whisperLastEventIds = /* @__PURE__ */ new Map(), this.whisperListening = /* @__PURE__ */ new Set(), this.clientEventsEnabled = !1, this.topicPrefix = "", this.whisperQueue = Promise.resolve(), this.id = I(), this.status = "disconnected", this.statusListeners = [], this.refreshing = !1, this.refreshPending = !1, this.authorizedChannels = /* @__PURE__ */ new Set(), this.subscribedNotified = /* @__PURE__ */ new Set(), this.seededPresenceChannels = /* @__PURE__ */ new Set(), this.pendingSubscriptionEvents = /* @__PURE__ */ new Map(), this.channelJwks = /* @__PURE__ */ new Map(), this.importedKeys = /* @__PURE__ */ new Map(), this.dispatchQueue = Promise.resolve(), this.epoch = 0, this.reconnectDelay = 1e3, this.reconnectTimer = null, this.tokenTtl = null, this.lastAuthAt = 0, this.tokenRefreshTimer = null;
+	}
+	connect() {
+		let e = typeof window < "u";
+		if (this.options.host == null && !e) throw Error("Mercure connector: the \"host\" option (the hub URL) is required outside a browser.");
+		try {
+			this.url = new URL(this.options.host ?? b, e ? window.location.origin : void 0);
+		} catch {
+			throw Error(`Mercure connector: the "host" option ("${String(this.options.host)}") is not a valid hub URL.`);
+		}
+	}
+	eventSourceClass() {
+		let e = this.options.eventSource ?? globalThis.EventSource;
+		if (e === void 0) throw Error("Mercure connector: EventSource is not available globally; pass an implementation via the \"eventSource\" option.");
+		return e;
+	}
+	subscriptionsPath() {
+		return `${this.url.pathname.replace(/\/$/, "")}/subscriptions`;
+	}
+	channelTopic(e) {
+		return this.topicPrefix === "" ? e : `${this.topicPrefix}channel/${F(e)}`;
+	}
+	whisperTopic(e) {
+		return `${this.topicPrefix}whisper/${F(e)}`;
+	}
+	channelNameFromTopic(e) {
+		if (this.topicPrefix === "") return e;
+		let t = `${this.topicPrefix}channel/`;
+		if (!e.startsWith(t)) return null;
+		try {
+			return decodeURIComponent(e.slice(t.length));
+		} catch {
+			return null;
+		}
+	}
+	listen(e, t, n) {
+		return this.channel(e).listen(t, n);
+	}
+	channel(e) {
+		return this.channels[e] || (this.channels[e] = new r(e, this.options, this), this.refresh()), this.channels[e];
+	}
+	privateChannel(e) {
+		let t = "private-" + e;
+		return this.channels[t] || (this.channels[t] = new i(t, this.options, this), this.refresh()), this.channels[t];
+	}
+	encryptedPrivateChannel(e) {
+		let t = w + e;
+		return this.channels[t] || (this.channels[t] = new a(t, this.options, this), this.refresh()), this.channels[t];
+	}
+	presenceChannel(e) {
+		let t = "presence-" + e;
+		return this.channels[t] || (this.channels[t] = new o(t, this.options, this), this.refresh()), this.channels[t];
+	}
+	leave(e) {
+		[
+			"",
+			"private-",
+			w,
+			"presence-"
+		].forEach((t) => this.leaveChannel(t + e));
+	}
+	leaveChannel(e) {
+		this.channels[e] && (delete this.channels[e], this.forgetChannelState(e), this.refresh());
+	}
+	socketId() {
+		return this.id;
+	}
+	whisper(e, t, n) {
+		let r = this.channels[e];
+		r && (this.clientEventsEnabled ? this.whisperQueue = this.whisperQueue.then(() => this.publishWhisper(e, T + t, n).catch((t) => {
+			this.channels[e]?.notifyError(t);
+		})) : r.notifyError(/* @__PURE__ */ Error(`whisper("${t}"): the server did not grant client events; enable the "client_events" option of the Mercure broadcasting connection.`)));
+	}
+	listenForWhispers(e) {
+		!this.whisperListening.has(e) && this.channels[e] && (this.whisperListening.add(e), this.syncWhisperEventSources());
+	}
+	async publishWhisper(e, t, n) {
+		let r;
+		r = e.startsWith(w) ? JSON.stringify({
+			channels: [e],
+			data: await this.encrypt(e, JSON.stringify({
+				event: t,
+				payload: n,
+				socket: this.id
+			}))
+		}) : JSON.stringify({
+			channels: [e],
+			event: t,
+			payload: n,
+			socket: this.id
+		});
+		let i = () => fetch(`${this.url.origin}${this.url.pathname}`, {
+			method: "POST",
+			credentials: "include",
+			body: new URLSearchParams({
+				topic: this.whisperTopic(e),
+				data: r,
+				private: "on"
+			})
+		}), a = await i();
+		if (a.status === 401 && this.channels[e]) {
+			let t = await this.authenticate(Object.keys(this.channels));
+			t.ok && (t.denied.length > 0 && (this.evict(t.denied, /* @__PURE__ */ Error(`The broadcasting auth request denied access to [${t.denied.join(", ")}].`)), this.refresh()), this.channels[e] && (a = await i()));
+		}
+		if (!a.ok) throw Error(`The whisper publish on "${e}" failed with HTTP ${a.status}.`);
+	}
+	connectionStatus() {
+		return this.status;
+	}
+	onConnectionChange(e) {
+		return this.statusListeners.push(e), () => {
+			this.statusListeners = this.statusListeners.filter((t) => t !== e);
+		};
+	}
+	disconnect() {
+		this.epoch++, this.channels = Object.create(null), this.authorizedChannels.clear(), this.subscribedNotified.clear(), this.seededPresenceChannels.clear(), this.pendingSubscriptionEvents.clear(), this.channelJwks.clear(), this.importedKeys.clear(), this.lastEventId = "", this.whisperLastEventIds.clear(), this.whisperListening.clear(), this.clientEventsEnabled = !1, this.topicPrefix = "", this.reconnectTimer &&= (clearTimeout(this.reconnectTimer), null), this.reconnectDelay = 1e3, this.tokenRefreshTimer &&= (clearTimeout(this.tokenRefreshTimer), null), this.eventSource?.close(), this.eventSource = null, this.closeWhisperEventSources(), this.setStatus("disconnected");
+	}
+	setStatus(e) {
+		this.status = e, this.statusListeners.forEach((t) => t(e));
+	}
+	forgetChannelState(e) {
+		this.authorizedChannels.delete(e), this.subscribedNotified.delete(e), this.seededPresenceChannels.delete(e), this.pendingSubscriptionEvents.delete(e), this.channelJwks.delete(e), this.importedKeys.delete(e), this.whisperEventSources.get(e)?.close(), this.whisperEventSources.delete(e), this.whisperLastEventIds.delete(e), this.whisperListening.delete(e);
+	}
+	evict(e, t) {
+		e.forEach((e) => {
+			let n = this.channels[e];
+			n && (delete this.channels[e], this.forgetChannelState(e), n.notifyError(t));
+		});
+	}
+	notifyAllError(e) {
+		Object.values(this.channels).forEach((t) => t.notifyError(e));
+	}
+	guardedChannelNames() {
+		return Object.keys(this.channels).filter((e) => e.startsWith("private-") || e.startsWith("presence-"));
+	}
+	refresh() {
+		this.runExclusive(() => this.doRefresh());
+	}
+	runExclusive(e) {
+		this.refreshing ? this.refreshPending = !0 : (this.refreshing = !0, e().catch((e) => {
+			this.notifyAllError(e), Object.keys(this.channels).length > 0 && (this.setStatus("reconnecting"), this.scheduleReconnect());
+		}).finally(() => {
+			this.refreshing = !1, this.refreshPending && (this.refreshPending = !1, this.refresh());
+		}));
+	}
+	scheduleTokenRefresh() {
+		if (this.tokenTtl === null) return;
+		this.tokenRefreshTimer && clearTimeout(this.tokenRefreshTimer);
+		let e = this.epoch;
+		this.tokenRefreshTimer = setTimeout(() => {
+			this.tokenRefreshTimer = null, e === this.epoch && Object.keys(this.channels).length !== 0 && (this.tokenTtl !== null && Date.now() - this.lastAuthAt >= this.tokenTtl * 1e3 ? this.refresh() : this.runExclusive(async () => {
+				let t = await this.authenticate(Object.keys(this.channels));
+				e === this.epoch && (t.ok ? (t.denied.length > 0 && (this.evict(t.denied, /* @__PURE__ */ Error(`The broadcasting auth request denied access to [${t.denied.join(", ")}].`)), this.refresh()), this.scheduleTokenRefresh()) : (this.notifyAllError(t.error), this.scheduleReconnect()));
+			}));
+		}, Math.max(this.tokenTtl * .8 * 1e3, 5e3));
+	}
+	scheduleReconnect() {
+		if (this.reconnectTimer) return;
+		let e = this.epoch;
+		this.reconnectTimer = setTimeout(() => {
+			this.reconnectTimer = null, e === this.epoch && Object.keys(this.channels).length !== 0 && this.refresh();
+		}, this.reconnectDelay), this.reconnectDelay = Math.min(this.reconnectDelay * 2, x);
+	}
+	async doRefresh() {
+		let e = this.epoch;
+		if (await Promise.resolve(), e !== this.epoch) return;
+		this.refreshPending = !1;
+		let t = Object.keys(this.channels);
+		if (t.length === 0) {
+			this.eventSource?.close(), this.eventSource = null, this.closeWhisperEventSources(), this.authorizedChannels.clear(), this.setStatus("disconnected");
+			return;
+		}
+		t.length > S && (this.evict(t.slice(S), /* @__PURE__ */ Error(`Mercure broadcasting authorizes at most ${S} channels per connection.`)), t = t.slice(0, S)), this.eventSource || this.setStatus("connecting");
+		let n = await this.authenticate(t);
+		if (e !== this.epoch) return;
+		if (!n.ok) {
+			let e = t.filter((e) => !this.authorizedChannels.has(e) && this.channels[e]);
+			if (n.rejected && e.length > 0) {
+				this.evict(e, /* @__PURE__ */ Error(`The broadcasting auth request was denied (HTTP ${String(n.status)}) after joining [${e.join(", ")}].`)), this.refreshPending = !0;
+				return;
+			}
+			this.notifyAllError(n.error), this.setStatus("reconnecting"), this.scheduleReconnect();
+			return;
+		}
+		if (this.reconnectTimer &&= (clearTimeout(this.reconnectTimer), null), n.denied.length > 0 && (this.evict(n.denied, /* @__PURE__ */ Error(`The broadcasting auth request denied access to [${n.denied.join(", ")}].`)), t = t.filter((e) => this.channels[e]), t.length === 0)) {
+			this.eventSource?.close(), this.eventSource = null, this.closeWhisperEventSources(), this.authorizedChannels.clear(), this.setStatus("disconnected");
+			return;
+		}
+		this.authorizedChannels = new Set(t), this.scheduleTokenRefresh(), t.filter((e) => this.channels[e] instanceof o && !this.seededPresenceChannels.has(e) && !this.pendingSubscriptionEvents.has(e)).forEach((e) => this.pendingSubscriptionEvents.set(e, []));
+		let r = this.buildSubscribeUrl(t.map((e) => this.channelTopic(e)), t.filter((e) => this.channels[e] instanceof o).map((e) => this.subscriptionEventsPattern(e)), this.lastEventId), i = this.eventSourceClass();
+		this.eventSource?.close();
+		let a = new i(r.toString(), { withCredentials: !0 });
+		this.eventSource = a, a.onopen = () => {
+			this.eventSource === a && (this.reconnectDelay = 1e3, this.setStatus("connected"), t.forEach((e) => {
+				let t = this.channels[e];
+				t && !this.subscribedNotified.has(e) && (this.subscribedNotified.add(e), t.notifySubscribed());
+			}), this.seedPresenceChannels(e));
+		}, a.onerror = (e) => {
+			this.eventSource === a && (this.notifyAllError(e), this.setStatus("reconnecting"), a.readyState === i.CLOSED && (this.subscribedNotified.clear(), this.seededPresenceChannels.clear(), this.pendingSubscriptionEvents.clear(), this.scheduleReconnect()));
+		}, a.onmessage = (e) => {
+			this.eventSource === a && this.handleMessage(e);
+		}, a.addEventListener(C, (e) => {
+			this.eventSource === a && this.handleSubscriptionEvent(e);
+		}), this.syncWhisperEventSources();
+	}
+	buildSubscribeUrl(e, t, n) {
+		let r = new URL(this.url);
+		return r.search = "", e.forEach((e) => r.searchParams.append("match", e)), t.forEach((e) => r.searchParams.append("match_urlpattern", e)), n && r.searchParams.set("last_event_id", n), r;
+	}
+	closeWhisperEventSources() {
+		this.whisperEventSources.forEach((e) => e.close()), this.whisperEventSources.clear();
+	}
+	syncWhisperEventSources() {
+		let e = this.eventSourceClass().CLOSED, t = new Set(this.clientEventsEnabled ? this.guardedChannelNames().filter((e) => this.authorizedChannels.has(e) && this.whisperListening.has(e)) : []);
+		this.whisperEventSources.forEach((n, r) => {
+			t.has(r) && n.readyState !== e || (n.close(), this.whisperEventSources.delete(r));
+		}), this.clientEventsEnabled ? t.forEach((e) => {
+			this.whisperEventSources.has(e) || this.openWhisperEventSource(e);
+		}) : this.whisperLastEventIds.clear();
+	}
+	openWhisperEventSource(e) {
+		let t = this.eventSourceClass(), n = new t(this.buildSubscribeUrl([this.whisperTopic(e)], [], this.whisperLastEventIds.get(e) ?? "").toString(), { withCredentials: !0 });
+		this.whisperEventSources.set(e, n), n.onmessage = (t) => {
+			this.whisperEventSources.get(e) === n && (this.whisperLastEventIds.set(e, t.lastEventId), this.handleWhisperMessage(t, e));
+		}, n.onerror = () => {
+			this.whisperEventSources.get(e) === n && n.readyState === t.CLOSED && this.scheduleReconnect();
+		};
+	}
+	async seedPresenceChannels(e) {
+		await Promise.all([...this.pendingSubscriptionEvents.keys()].map(async (t) => {
+			let n = this.channels[t];
+			if (!(n instanceof o)) this.pendingSubscriptionEvents.delete(t);
+			else try {
+				let r = await this.fetchPresenceSnapshot(t);
+				if (e !== this.epoch) return;
+				this.seededPresenceChannels.add(t), n.setInitialMembers(r), (this.pendingSubscriptionEvents.get(t) ?? []).forEach(([e, t, r]) => n.applySubscriptionEvent(e, t, r));
+			} catch (e) {
+				n.notifyError(e);
+			} finally {
+				this.pendingSubscriptionEvents.delete(t);
+			}
+		}));
+	}
+	handleMessage(e) {
+		this.lastEventId = e.lastEventId;
+		let t = O(e.data);
+		if (!t || !Array.isArray(t.channels)) return;
+		let n = t.channels.filter((e) => typeof e == "string");
+		if (typeof t.data == "string") {
+			let e = t.data;
+			n.filter((e) => e.startsWith(w) && D(this.channels, e)).forEach((t) => {
+				this.dispatchQueue = this.dispatchQueue.then(() => this.dispatchEncrypted(t, e));
+			});
+		} else t.socket && t.socket === this.id || typeof t.event == "string" && n.forEach((e) => {
+			!e.startsWith(w) && D(this.channels, e) && this.channels[e].dispatch(t.event, t.payload);
+		});
+	}
+	handleWhisperMessage(e, t) {
+		let n = O(e.data);
+		if (n && Array.isArray(n.channels) && n.channels.length === 1 && n.channels[0] === t && D(this.channels, t)) {
+			if (typeof n.data == "string") {
+				let e = n.data;
+				t.startsWith(w) && (this.dispatchQueue = this.dispatchQueue.then(() => this.dispatchEncrypted(t, e, !0)));
+			} else n.socket && n.socket === this.id || typeof n.event == "string" && n.event.startsWith(T) && !t.startsWith(w) && this.channels[t].dispatch(n.event, n.payload);
+		}
+	}
+	async dispatchEncrypted(e, t, n = !1) {
+		let r = this.channels[e];
+		if (r) try {
+			let i = O(await this.decrypt(e, t));
+			if (!i || typeof i.event != "string") throw Error(`The decrypted update on "${e}" carries no broadcast envelope.`);
+			if (n && !i.event.startsWith(T) || i.socket && i.socket === this.id) return;
+			r.dispatch(i.event, i.payload);
+		} catch (e) {
+			r.notifyError(e);
+		}
+	}
+	async decrypt(e, t) {
+		let n = t.split(".");
+		if (n.length !== 5 || n[1] !== "") throw Error(`The update on "${e}" is not a direct-encryption compact JWE.`);
+		let [r, , i, a, o] = n, s = O(j.decode(N(r)));
+		if (s?.alg !== "dir" || s?.enc !== "A256GCM") throw Error(`The update on "${e}" uses an unsupported JWE algorithm.`);
+		let c = N(a), l = N(o), u = new Uint8Array(c.length + l.length);
+		u.set(c), u.set(l, c.length);
+		let d = await crypto.subtle.decrypt({
+			name: "AES-GCM",
+			iv: N(i),
+			additionalData: A.encode(r),
+			tagLength: 128
+		}, await this.channelKey(e), u);
+		return j.decode(d);
+	}
+	async encrypt(e, t) {
+		let n = M, r = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12)), i = new Uint8Array(await crypto.subtle.encrypt({
+			name: "AES-GCM",
+			iv: r,
+			additionalData: A.encode(n),
+			tagLength: 128
+		}, await this.channelKey(e), A.encode(t))), a = i.slice(0, -16), o = i.slice(-16);
+		return [
+			n,
+			"",
+			P(r),
+			P(a),
+			P(o)
+		].join(".");
+	}
+	channelKey(e) {
+		let t = this.channelJwks.get(e);
+		if (!t || typeof t.k != "string") return Promise.reject(/* @__PURE__ */ Error(`No decryption key is known for "${e}": the auth endpoint returned none. Is "encryption_key" configured server-side?`));
+		let n = this.importedKeys.get(e);
+		if (n && n.k === t.k) return n.key;
+		let r = crypto.subtle.importKey("jwk", t, { name: "AES-GCM" }, !1, ["encrypt", "decrypt"]);
+		return this.importedKeys.set(e, {
+			k: t.k,
+			key: r
+		}), r;
+	}
+	handleSubscriptionEvent(e) {
+		this.lastEventId = e.lastEventId;
+		let t = O(e.data);
+		if (!t || typeof t.match != "string" || typeof t.subscriber != "string" || typeof t.active != "boolean" || t.match_type !== "exact" || t.active && t.payload == null) return;
+		let n = this.channelNameFromTopic(t.match);
+		if (n === null) return;
+		let r = this.pendingSubscriptionEvents.get(n);
+		if (r) {
+			r.push([
+				t.subscriber,
+				t.active,
+				t.payload
+			]);
+			return;
+		}
+		if (!D(this.channels, n)) return;
+		let i = this.channels[n];
+		i instanceof o && i.applySubscriptionEvent(t.subscriber, t.active, t.payload);
+	}
+	async fetchPresenceSnapshot(e) {
+		let t = await fetch(`${this.url.origin}${this.subscriptionsPath()}/exact/${F(this.channelTopic(e))}`, { credentials: "include" });
+		if (!t.ok) throw Error(`The subscription snapshot request failed with HTTP ${t.status}.`);
+		return ((await t.json()).subscriptions ?? []).filter((e) => e.active && e.payload != null).map((e) => [e.subscriber, e.payload]);
+	}
+	async authenticate(e) {
+		let t, n = null;
+		try {
+			let r = await fetch(this.options.authEndpoint, {
+				method: "POST",
+				credentials: "include",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/json",
+					...this.options.auth.headers
+				},
+				body: JSON.stringify({ channel_names: e })
+			});
+			if (r.ok) return this.lastAuthAt = Date.now(), {
+				ok: !0,
+				rejected: !1,
+				status: r.status,
+				denied: this.readAuthResponse(await k(r))
+			};
+			n = r.status, t = /* @__PURE__ */ Error(`The broadcasting auth request to "${this.options.authEndpoint}" failed with HTTP ${r.status}.`);
+		} catch (e) {
+			t = /* @__PURE__ */ Error(`The broadcasting auth request to "${this.options.authEndpoint}" failed: ${e instanceof Error ? e.message : String(e)}.`);
+		}
+		return {
+			ok: !1,
+			rejected: n !== null && n < 500,
+			status: n,
+			denied: [],
+			error: t
+		};
+	}
+	readAuthResponse(e) {
+		let t = e ?? {}, n = Number(t.expires_in);
+		this.tokenTtl = Number.isFinite(n) && n > 0 ? n : null, this.topicPrefix = typeof t.topic_prefix == "string" ? t.topic_prefix : "", this.clientEventsEnabled = t.client_events === !0, this.channelJwks.clear();
+		let r = [];
+		return Array.isArray(t.channel_names) && t.channel_names.forEach((e) => {
+			let t = e ?? {};
+			typeof t.name == "string" && (t.denied === !0 ? r.push(t.name) : t.jwk !== null && typeof t.jwk == "object" && this.channelJwks.set(t.name, t.jwk));
+		}), r;
+	}
+	subscriptionEventsPattern(e) {
+		return `${this.subscriptionsPath()}/:match_type/${F(this.channelTopic(e))}/:subscriber`;
+	}
+};
+function D(e, t) {
+	return Object.prototype.hasOwnProperty.call(e, t);
+}
+function O(e) {
+	try {
+		return JSON.parse(e);
+	} catch {
+		return null;
+	}
+}
+async function k(e) {
+	try {
+		return await e.json();
+	} catch {
+		return null;
+	}
+}
+var A = new TextEncoder(), j = new TextDecoder(), M = P(A.encode(JSON.stringify({
+	alg: "dir",
+	enc: "A256GCM"
+})));
+function N(e) {
+	let t = e.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - e.length % 4) % 4);
+	return Uint8Array.from(atob(t), (e) => e.charCodeAt(0));
+}
+function P(e) {
+	return btoa(String.fromCharCode(...e)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function F(e) {
+	return encodeURIComponent(e).replace(/[!'()*]/g, (e) => "%" + e.charCodeAt(0).toString(16).toUpperCase());
+}
+function I() {
+	return typeof crypto < "u" && typeof crypto.randomUUID == "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+// src/connector/pusher-connector.ts
+var L = class extends y {
+	constructor(...e) {
+		super(...e), this.channels = {};
+	}
+	connect() {
+		if (this.options.client !== void 0) this.pusher = this.options.client;
+		else if (this.options.Pusher) this.pusher = new this.options.Pusher(this.options.key, this.options);
+		else if (typeof window < "u" && window.Pusher !== void 0) this.pusher = new window.Pusher(this.options.key, this.options);
+		else throw Error("Pusher client not found. Should be globally available or passed via options.client");
+	}
+	signin() {
+		this.pusher.signin();
+	}
+	listen(e, t, n) {
+		return this.channel(e).listen(t, n);
+	}
+	channel(e) {
+		return this.channels[e] || (this.channels[e] = new c(this.pusher, e, this.options)), this.channels[e];
+	}
+	privateChannel(e) {
+		return this.channels["private-" + e] || (this.channels["private-" + e] = new l(this.pusher, "private-" + e, this.options)), this.channels["private-" + e];
+	}
+	encryptedPrivateChannel(e) {
+		return this.channels["private-encrypted-" + e] || (this.channels["private-encrypted-" + e] = new u(this.pusher, "private-encrypted-" + e, this.options)), this.channels["private-encrypted-" + e];
+	}
+	presenceChannel(e) {
+		return this.channels["presence-" + e] || (this.channels["presence-" + e] = new d(this.pusher, "presence-" + e, this.options)), this.channels["presence-" + e];
+	}
+	leave(e) {
+		[
+			e,
+			"private-" + e,
+			"private-encrypted-" + e,
+			"presence-" + e
+		].forEach((e) => {
+			this.leaveChannel(e);
+		});
+	}
+	leaveChannel(e) {
+		this.channels[e] && (this.channels[e].unsubscribe(), delete this.channels[e]);
+	}
+	socketId() {
+		return this.pusher.connection.socket_id;
+	}
+	connectionStatus() {
+		let e = this.pusher.connection.state;
+		switch (e) {
+			case "connected":
+			case "connecting": return e;
+			case "failed":
+			case "unavailable": return "failed";
+			default: return "disconnected";
+		}
+	}
+	onConnectionChange(e) {
+		let t = () => {
+			e(this.connectionStatus());
+		}, n = [
+			"state_change",
+			"connected",
+			"disconnected"
+		];
+		return n.forEach((e) => {
+			this.pusher.connection.bind(e, t);
+		}), () => {
+			n.forEach((e) => {
+				this.pusher.connection.unbind(e, t);
+			});
+		};
+	}
+	disconnect() {
+		this.pusher.disconnect();
+	}
+}, R = class extends y {
+	constructor(...e) {
+		super(...e), this.channels = {};
+	}
+	connect() {
+		let e = this.getSocketIO();
+		this.socket = e(this.options.host ?? void 0, this.options), this.socket.io.on("reconnect", () => {
+			Object.values(this.channels).forEach((e) => {
+				e.subscribe();
+			});
+		});
+	}
+	getSocketIO() {
+		if (this.options.client !== void 0) return this.options.client;
+		if (typeof window < "u" && window.io !== void 0) return window.io;
+		throw Error("Socket.io client not found. Should be globally available or passed via options.client");
+	}
+	listen(e, t, n) {
+		return this.channel(e).listen(t, n);
+	}
+	channel(e) {
+		return this.channels[e] || (this.channels[e] = new f(this.socket, e, this.options)), this.channels[e];
+	}
+	privateChannel(e) {
+		return this.channels["private-" + e] || (this.channels["private-" + e] = new p(this.socket, "private-" + e, this.options)), this.channels["private-" + e];
+	}
+	presenceChannel(e) {
+		return this.channels["presence-" + e] || (this.channels["presence-" + e] = new m(this.socket, "presence-" + e, this.options)), this.channels["presence-" + e];
+	}
+	leave(e) {
+		[
+			e,
+			"private-" + e,
+			"presence-" + e
+		].forEach((e) => {
+			this.leaveChannel(e);
+		});
+	}
+	leaveChannel(e) {
+		this.channels[e] && (this.channels[e].unsubscribe(), delete this.channels[e]);
+	}
+	socketId() {
+		return this.socket.id;
+	}
+	connectionStatus() {
+		return this.socket.connected ? "connected" : this.socket.io._reconnecting ? "reconnecting" : this.socket.id === void 0 ? "connecting" : "disconnected";
+	}
+	onConnectionChange(e) {
+		let t = () => {
+			e(this.connectionStatus());
+		}, n = [
+			"connect",
+			"disconnect",
+			"connect_error",
+			"reconnect_attempt",
+			"reconnect",
+			"reconnect_error",
+			"reconnect_failed"
+		];
+		return n.forEach((e) => {
+			this.socket.on(e, t);
+		}), () => {
+			n.forEach((e) => {
+				this.socket.off(e, t);
+			});
+		};
+	}
+	disconnect() {
+		this.socket.disconnect();
+	}
+}, z = class extends y {
+	constructor(...e) {
+		super(...e), this.channels = {};
+	}
+	connect() {}
+	listen(e, t, n) {
+		return new h();
+	}
+	channel(e) {
+		return new h();
+	}
+	privateChannel(e) {
+		return new g();
+	}
+	encryptedPrivateChannel(e) {
+		return new _();
+	}
+	presenceChannel(e) {
+		return new v();
+	}
+	leave(e) {}
+	leaveChannel(e) {}
+	socketId() {
+		return "fake-socket-id";
+	}
+	connectionStatus() {
+		return "connected";
+	}
+	onConnectionChange(e) {
+		return () => {};
+	}
+	disconnect() {}
+}, B = class {
+	constructor(e) {
+		this.options = e, this.connect(), this.options.withoutInterceptors || this.registerInterceptors();
+	}
+	channel(e) {
+		return this.connector.channel(e);
+	}
+	connect() {
+		if (this.options.broadcaster === "reverb") this.connector = new L({
+			...this.options,
+			cluster: ""
+		});
+		else if (this.options.broadcaster === "pusher") this.connector = new L(this.options);
+		else if (this.options.broadcaster === "ably") this.connector = new L({
+			...this.options,
+			cluster: "",
+			broadcaster: "pusher"
+		});
+		else if (this.options.broadcaster === "socket.io") this.connector = new R(this.options);
+		else if (this.options.broadcaster === "mercure") this.connector = new E(this.options);
+		else if (this.options.broadcaster === "null") this.connector = new z(this.options);
+		else if (typeof this.options.broadcaster == "function" && n(this.options.broadcaster)) this.connector = new this.options.broadcaster(this.options);
+		else throw Error(`Broadcaster ${typeof this.options.broadcaster} ${String(this.options.broadcaster)} is not supported.`);
+	}
+	disconnect() {
+		this.connector.disconnect();
+	}
+	join(e) {
+		return this.connector.presenceChannel(e);
+	}
+	leave(e) {
+		this.connector.leave(e);
+	}
+	leaveChannel(e) {
+		this.connector.leaveChannel(e);
+	}
+	leaveAllChannels() {
+		for (let e in this.connector.channels) this.leaveChannel(e);
+	}
+	listen(e, t, n) {
+		return this.connector.listen(e, t, n);
+	}
+	private(e) {
+		return this.connector.privateChannel(e);
+	}
+	encryptedPrivate(e) {
+		if (this.connectorSupportsEncryptedPrivateChannels(this.connector)) return this.connector.encryptedPrivateChannel(e);
+		throw Error(`Broadcaster ${typeof this.options.broadcaster} ${String(this.options.broadcaster)} does not support encrypted private channels.`);
+	}
+	connectorSupportsEncryptedPrivateChannels(e) {
+		return e instanceof L || e instanceof E || e instanceof z;
+	}
+	socketId() {
+		return this.connector.socketId();
+	}
+	connectionStatus() {
+		return this.connector.connectionStatus();
+	}
+	registerInterceptors() {
+		typeof Vue < "u" && Vue?.http && this.registerVueRequestInterceptor(), typeof axios == "function" && this.registerAxiosRequestInterceptor(), typeof jQuery == "function" && this.registerjQueryAjaxSetup(), typeof Turbo == "object" && this.registerTurboRequestInterceptor();
+	}
+	registerVueRequestInterceptor() {
+		Vue.http.interceptors.push((e, t) => {
+			this.socketId() && e.headers.set("X-Socket-ID", this.socketId()), t();
+		});
+	}
+	registerAxiosRequestInterceptor() {
+		axios.interceptors.request.use((e) => (this.socketId() && (e.headers["X-Socket-Id"] = this.socketId()), e));
+	}
+	registerjQueryAjaxSetup() {
+		jQuery.ajax !== void 0 && jQuery.ajaxPrefilter((e, t, n) => {
+			this.socketId() && n.setRequestHeader("X-Socket-Id", this.socketId());
+		});
+	}
+	registerTurboRequestInterceptor() {
+		document.addEventListener("turbo:before-fetch-request", (e) => {
+			e.detail.fetchOptions.headers["X-Socket-Id"] = this.socketId();
+		});
+	}
+};
+
+
+//# sourceMappingURL=echo.js.map
 
 /***/ }),
 

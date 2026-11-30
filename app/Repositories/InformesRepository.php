@@ -422,7 +422,7 @@ class InformesRepository extends BaseRepository
                         'c.categoria',
                         'e.razon_social as empresas_referencia',
                         't.fecha_archivo as fecha_archivo',
-                        'u.name as usuario_archivo',
+                        \DB::raw("CASE WHEN t.usuario_archivo_id IS NULL THEN 'Sistema' ELSE u.name END as usuario_archivo"),
                         't.carpeta_destruida',
                         't.fecha_destruccion as fecha_destruccion',
                         'ud.name as usuario_destruccion'
@@ -452,7 +452,7 @@ class InformesRepository extends BaseRepository
                         'c.categoria',
                         'e.razon_social as empresas_referencia',
                         't.fecha_archivo as fecha_archivo',
-                        'u.name as usuario_archivo',
+                        \DB::raw("CASE WHEN t.usuario_archivo_id IS NULL THEN 'Sistema' ELSE u.name END as usuario_archivo"),
                         't.carpeta_destruida',
                         't.fecha_destruccion as fecha_destruccion',
                         'ud.name as usuario_destruccion'
@@ -483,8 +483,23 @@ class InformesRepository extends BaseRepository
             ->whereNull('u.deleted_at')
             ->where('t.area_id',$area_id)
             //->where('t.fecha_inicio','>=',$desde)->where('fecha_inicio','<=',$hasta)
-            ->where('t.archivar',1)
-            ->orderBy('c.nombre_completo');
+            ->where('t.archivar',1);
+
+        // Orden: solo columnas de la whitelist (evita inyeccion por sort_by).
+        // Por defecto, fecha de archivo descendente.
+        $ordenables = [
+            'expediente'    => 't.expediente',
+            'cliente'       => 'c.nombre_completo',
+            'fecha_archivo' => 't.fecha_archivo',
+        ];
+        $col = isset($ordenables[$filtros->get('sort_by')]) ? $ordenables[$filtros->get('sort_by')] : $ordenables['fecha_archivo'];
+        $dir = strtolower((string) $filtros->get('sort_dir','desc')) === 'asc' ? 'asc' : 'desc';
+        $query->orderBy($col,$dir);
+        // Desempates estables (la paginacion necesita un orden total).
+        if ($col !== 'c.nombre_completo') {
+            $query->orderBy('c.nombre_completo','asc');
+        }
+        $query->orderBy('t.id','asc');
 
         if ($desde != '' && $hasta != '') {
             $query->where('t.fecha_inicio','>=',\Carbon\Carbon::createFromFormat('d/m/Y',$desde)->format('Y-m-d'))->where('t.fecha_inicio','<=',\Carbon\Carbon::createFromFormat('d/m/Y',$hasta)->format('Y-m-d'));
