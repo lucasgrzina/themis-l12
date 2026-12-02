@@ -51,6 +51,21 @@ class TimeHoraRepository extends BaseRepository
         abort(403, 'No tiene permisos para ver informes de Time');
     }
 
+    /**
+     * Suma de minutos de todas las horas que cumplen los criterios (filtros) pushados
+     * al repositorio, sin paginar. Debe invocarse con los criterios ya cargados.
+     */
+    public function totalMinutos()
+    {
+        $this->resetModel();
+        $this->model = $this->model->newQuery();
+        $this->applyCriteria();
+        $total = (int) $this->model->sum('minutos');
+        $this->resetModel();
+
+        return $total;
+    }
+
     public function impresionesClienteAbogado($filtros,$offset=50)
     {
         $forzado = self::usuarioForzado($filtros);
@@ -168,18 +183,21 @@ class TimeHoraRepository extends BaseRepository
         ]);
 
         if ($user_id) {
-            $query = $query->whereUserId($user_id);
+            $query = $query->where('time_horas.user_id', $user_id);
         }
 
+        // Dentro de cada cliente: por fecha y, a igual fecha, alfabeticamente por abogado.
         $query = $query
                 ->select('time_horas.*')
                 ->leftJoin('clientes', 'clientes.id', '=', 'time_horas.cliente_id')
-                ->where('fecha','>=',$desde)
-                ->where('fecha','<=',$hasta)
+                ->leftJoin('users', 'users.id', '=', 'time_horas.user_id')
+                ->where('time_horas.fecha','>=',$desde)
+                ->where('time_horas.fecha','<=',$hasta)
                 ->where('time_horas.estado','!=','corriendo')
                 ->orderByRaw('clientes.nombre_completo asc')
-                ->orderBy('referencia')
-                ->orderBy('fecha')
+                ->orderBy('time_horas.cliente_id')
+                ->orderBy('time_horas.fecha')
+                ->orderByRaw('users.name asc')
                 ->orderBy('time_horas.id');
 
 

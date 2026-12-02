@@ -69,7 +69,13 @@
 						<td colspan="4" class="text-right">
 							<pagination v-if="list.data && list.data.total > 1" :limit="5"  :data="list.data" @pagination-change-page="changePage"></pagination>
 						</td>
-					</tr>	
+					</tr>
+					<tr v-if="!list.loading && list.data && list.data.total_minutos !== undefined">
+						<td colspan="8">
+							<strong>Total horas:</strong> {{ formatoHoras(list.data.total_minutos) }}
+							<span class="text-muted">({{ list.data.total_minutos }} min)</span>
+						</td>
+					</tr>
 				</tfoot>
 	  		</table>
 	    </div>
@@ -278,6 +284,10 @@ export default {
   	this.$events.$off('time-timer:finished', this.onTimerFinished);
   },
   methods: {
+	formatoHoras(minutos) {
+		const m = parseInt(minutos, 10) || 0;
+		return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' hs';
+	},
 	onTimerFinished() {
 		if (this.firstFilter) this.getData();
 	},
