@@ -20,9 +20,11 @@ class TeamsNotifier
      * @param string $email  Destinatario (email corporativo de Teams)
      * @param string $titulo
      * @param string $texto
+     * @param string|null $url        Si se informa, agrega un boton que abre ese link
+     * @param string $textoBoton      Texto del boton (solo con $url)
      * @return bool
      */
-    public function enviar($email, $titulo, $texto)
+    public function enviar($email, $titulo, $texto, $url = null, $textoBoton = 'Abrir')
     {
         if (!$this->habilitado() || !$email) {
             return false;
@@ -37,6 +39,12 @@ class TeamsNotifier
                 ['type' => 'TextBlock', 'wrap' => true, 'text' => $texto],
             ],
         ];
+
+        if ($url) {
+            $card['actions'] = [
+                ['type' => 'Action.OpenUrl', 'title' => $textoBoton, 'url' => $url],
+            ];
+        }
 
         try {
             $resp = Http::timeout(10)->acceptJson()->post(config('themis.teams.webhook_url'), [

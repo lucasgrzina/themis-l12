@@ -48,6 +48,10 @@ Route::group(['prefix' => 'imprimir'],function(){
 	});
 });
 Route::get('download/doc-cliente/{id}','DownloadController@docCliente')->name('download.doc_cliente');
+
+// Informe de archivado: link enviado por Teams, URL firmada con vencimiento (sin login).
+Route::get('descargar/informe-archivado/{archivo}','ArchivadoInformeController@descargar')
+    ->middleware('signed:relative')->name('archivado.informe');
 Route::any('{all}', function () {
     return view('app');
 })->where(['all' => '.*']);

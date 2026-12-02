@@ -11,6 +11,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -316,14 +317,25 @@ class ArchivarTramitesBeneficioAcordado extends Command
             return;
         }
 
+        $archivo = basename($rutaRelativa);
+        $dias    = 7;
+
+        // Link de descarga firmado y con vencimiento (sin login). Ruta relativa + APP_URL.
+        $url = rtrim((string) config('app.url'), '/') . URL::temporarySignedRoute(
+            'archivado.informe',
+            now()->addDays($dias),
+            ['archivo' => $archivo],
+            false
+        );
+
         $titulo = "Archivado automático ({$areaNombre}): {$total} trámites";
         $texto  = "Se archivaron {$total} trámites del área {$areaNombre}. "
-            . 'El informe con la ubicación de las carpetas físicas se generó en: ' . basename($rutaRelativa)
-            . ' (también se envía por email a los usuarios configurados para ese canal).';
+            . "El informe con la ubicación de las carpetas físicas es: {$archivo}. "
+            . "El link de descarga vence en {$dias} días.";
 
         $ok = 0;
         foreach ($emails as $email) {
-            if ($teams->enviar($email, $titulo, $texto)) {
+            if ($teams->enviar($email, $titulo, $texto, $url, 'Descargar informe')) {
                 $ok++;
             }
         }
