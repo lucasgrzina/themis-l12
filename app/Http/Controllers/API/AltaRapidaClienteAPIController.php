@@ -254,20 +254,30 @@ class AltaRapidaClienteAPIController extends AppBaseController
 
         if ($res['habilitado']) {
             foreach ($avisos as $aviso) {
+                $dest = null;
                 try {
                     $dest = User::find($aviso->type_id);
                     if ($dest && $dest->email) {
                         Mail::queue(new AltaClienteAviso($cliente, $aviso, $dest, $creador, $observacion, $docs));
                         $res['enviados']++;
+                    }
+                } catch (\Exception $e) {
+                    $res['fallidos']++;
+                    Log::error('Alta rapida: error enviando mail al usuario ' . $aviso->type_id . ': ' . $e->getMessage());
+                }
+
+                // Teams va aparte del mail: si el mail falla, igual se avisa por Teams.
+                // TeamsNotifier no lanza excepciones, pero se aisla por las dudas.
+                try {
+                    if ($dest && $dest->email) {
                         app(\App\Services\TeamsNotifier::class)->enviar(
                             $dest->email,
                             'Nuevo cliente: ' . $cliente->nombre_completo,
                             $creador->name . ' dio de alta al cliente. Aviso: ' . $aviso->motivo
                         );
                     }
-                } catch (\Exception $e) {
-                    $res['fallidos']++;
-                    Log::error('Alta rapida: error enviando mail al usuario ' . $aviso->type_id . ': ' . $e->getMessage());
+                } catch (\Throwable $e) {
+                    Log::error('Alta rapida: error enviando Teams al usuario ' . $aviso->type_id . ': ' . $e->getMessage());
                 }
             }
         }

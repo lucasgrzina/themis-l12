@@ -41,5 +41,10 @@ class PermissionsSeeder extends Seeder
             ['name' => 'tramites:DC', 'guard_name' => 'web'],
             ['display_name' => 'Destruir carpeta Tramites']
         );
+        // "Configurar archivado" sobre Tramites: gatea la configuracion del archivado automatico.
+        Permission::firstOrCreate(
+            ['name' => 'tramites:CA', 'guard_name' => 'web'],
+            ['display_name' => 'Configurar archivado Tramites']
+        );
     }
 }

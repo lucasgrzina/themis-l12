@@ -262,6 +262,8 @@ Route::group(['middleware' => ['jwt.auth']], function()
         Route::post('pensiones','InformesAPIController@pensiones');  
         Route::post('tramites-historicos','InformesAPIController@tramitesHistoricos');
         Route::post('tramites-historicos/{id}/destruir','InformesAPIController@destruirCarpeta');
+        Route::get('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@show');
+        Route::put('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@update');
         Route::post('requerimientos-empresas','InformesAPIController@requerimientosEmpresas');      
         Route::post('ucadep','InformesAPIController@ucadep');      
     });

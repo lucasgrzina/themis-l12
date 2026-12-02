@@ -11,7 +11,7 @@
   </head>
   <body style="background:#fff!important;">
   <header>
-      <img src="{{ asset('img/logo-doc.jpg') }}" style="width:200px;" />
+      <img src="{{ public_path('img/logo-doc.jpg') }}" style="width:200px;" />
       <span style="width:100%;background: #00529e;height:4px;display: block;"></span>
       <span style="width:100%;background: #bcbec0;height:4px;display: block;"></span>
   </header>

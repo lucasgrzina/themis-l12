@@ -24,12 +24,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // Archivado automatico de tramites con Beneficio Acordado (AFJP + ANSES)
-        // antiguos. Corre todos los dias a las 00:00.
-        $schedule->command('tramites:archivar-beneficio-acordado')
-                 ->dailyAt('00:00')
-                 ->withoutOverlapping()
-                 ->appendOutputTo(storage_path('logs/archivado-tramites.log'));
+        // NO USADO: Laravel 12 no carga este Kernel. Las tareas programadas se
+        // definen en routes/console.php (ahi esta el archivado de tramites).
     }
 
     /**
