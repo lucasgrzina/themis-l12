@@ -54,7 +54,11 @@ class TimeHoraAPIController extends AppBaseController
             },                                  
         ])->orderBy('fecha','asc')->orderBy('id','asc')->paginate($request->get('per_page',50));
 
-        return $this->sendResponse($collection->toArray(), trans('api.success'));
+        $data = $collection->toArray();
+        // Totalizador de minutos segun los filtros de consulta (todas las paginas).
+        $data['total_minutos'] = $this->repository->totalMinutos();
+
+        return $this->sendResponse($data, trans('api.success'));
     }
 
     /**
