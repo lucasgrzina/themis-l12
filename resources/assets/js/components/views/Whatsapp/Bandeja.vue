@@ -14,6 +14,7 @@
               <button type="button" class="btn" :class="filtro==='todas'?'btn-success':'btn-default'" @click="setFiltro('todas')">Todas</button>
               <button type="button" class="btn" :class="filtro==='leads'?'btn-success':'btn-default'" @click="setFiltro('leads')">Leads</button>
               <button type="button" class="btn" :class="filtro==='clientes'?'btn-success':'btn-default'" @click="setFiltro('clientes')">Clientes</button>
+              <button type="button" class="btn" :class="filtro==='descartados'?'btn-success':'btn-default'" @click="setFiltro('descartados')" title="Leads descartados">Descartados</button>
             </div>
           </div>
           <div class="box-body no-padding wa-lista">
@@ -56,11 +57,34 @@
                 {{ titulo(activa) }}
                 <small class="text-muted">{{ activa.telefono }}</small>
               </h4>
-              <div class="pull-right">
-                <router-link v-if="activa.cliente_id" :to="'/clientes/listado'" class="label label-primary">
-                  <i class="fa fa-user"></i> Cliente #{{ activa.cliente_id }}
-                </router-link>
+              <div class="pull-right wa-header-acciones">
+                <span v-if="activa.cliente">
+                  <span class="label label-primary"><i class="fa fa-user"></i> {{ activa.cliente.nombre_completo }}</span>
+                  <button v-can="'whatsapp:U'" class="btn btn-xs btn-link wa-desvincular" :disabled="accionando" @click="desvincular" title="Desvincular del cliente">
+                    <i class="fa fa-unlink"></i>
+                  </button>
+                </span>
+                <span v-else-if="activa.cliente_id" class="label label-primary"><i class="fa fa-user"></i> Cliente #{{ activa.cliente_id }}</span>
                 <span v-else class="label label-warning">Lead sin vincular</span>
+
+                <!-- Acciones de lead (recepcionistas) -->
+                <span v-if="!activa.cliente_id" v-can="'whatsapp:U'" class="wa-lead-acciones">
+                  <template v-if="!activa.archivada">
+                    <button class="btn btn-xs btn-success" :disabled="accionando" @click="abrirVincular">
+                      <i class="fa fa-link"></i> Vincular
+                    </button>
+                    <button class="btn btn-xs btn-default" :disabled="accionando" @click="nuevoClienteDesdeLead">
+                      <i class="fa fa-user-plus"></i> Nuevo cliente
+                    </button>
+                    <button class="btn btn-xs btn-default" :disabled="accionando" @click="descartar" title="Descartar lead">
+                      <i class="fa fa-ban"></i>
+                    </button>
+                  </template>
+                  <button v-else class="btn btn-xs btn-warning" :disabled="accionando" @click="reactivar">
+                    <i class="fa fa-undo"></i> Reactivar
+                  </button>
+                </span>
+
                 <span v-if="activa.ventana_abierta" class="label label-success" title="Se puede responder con mensaje libre">Ventana 24h abierta</span>
                 <span v-else class="label label-default" title="Fuera de la ventana: requiere plantilla">Ventana cerrada</span>
               </div>
@@ -118,25 +142,43 @@
                   </button>
                 </div>
               </template>
-              <div v-else class="text-muted wa-cerrada">
-                <i class="fa fa-lock"></i>
-                Ventana de 24h cerrada. Para escribir fuera de la ventana hace falta una plantilla aprobada (próxima etapa).
+              <div v-else class="wa-cerrada">
+                <span class="text-muted">
+                  <i class="fa fa-lock"></i>
+                  Ventana de 24h cerrada. Para escribir fuera de la ventana se usa una plantilla aprobada.
+                </span>
+                <button class="btn btn-success btn-sm pull-right" @click="mostrarTemplate = true">
+                  <i class="fa fa-commenting-o"></i> Enviar plantilla
+                </button>
               </div>
             </div>
           </template>
         </div>
       </div>
     </div>
+
+    <!-- Vincular lead a cliente existente -->
+    <vincular-lead v-model="mostrarVincular" :contacto="activa" @vinculado="onVinculado"></vincular-lead>
+
+    <!-- Crear cliente nuevo desde el lead (wizard Alta rápida con el teléfono precargado) -->
+    <alta-rapida v-model="mostrarAlta" :prefill-telefono="prefillTelefono" @created="onClienteCreado" @open="abrirFichaCliente"></alta-rapida>
+
+    <!-- Enviar plantilla aprobada (fuera de la ventana de 24h) -->
+    <enviar-template v-model="mostrarTemplate" :contacto="activa" @enviado="onTemplateEnviado"></enviar-template>
   </div>
 </template>
 
 <script>
 import Api from '../../../api'
 import whatsappHilo from '../../../mixins/whatsappHilo'
+import VincularLead from './VincularLead.vue'
+import EnviarTemplate from './EnviarTemplate.vue'
+import AltaRapida from '../Clientes/AltaRapida.vue'
 
 export default {
   name: 'WhatsappBandeja',
   mixins: [whatsappHilo],
+  components: { VincularLead, EnviarTemplate, AltaRapida },
   data () {
     return {
       conversaciones: [],
@@ -149,6 +191,11 @@ export default {
       texto: '',
       adjunto: null,
       enviando: false,
+      accionando: false,
+      mostrarVincular: false,
+      mostrarAlta: false,
+      mostrarTemplate: false,
+      prefillTelefono: '',
       _debounce: null,
       _canal: null
     }
@@ -277,6 +324,90 @@ export default {
       const el = this.$refs.hilo
       if (el) el.scrollTop = el.scrollHeight
     },
+    // --- Gestión de leads (Fase 3) ---
+    abrirVincular () {
+      if (!this.activa) return
+      this.mostrarVincular = true
+    },
+    nuevoClienteDesdeLead () {
+      if (!this.activa) return
+      this.prefillTelefono = this.activa.telefono || this.activa.wa_id || ''
+      this.mostrarAlta = true
+    },
+    onVinculado (contacto) {
+      if (contacto && this.activa && contacto.id === this.activa.id) {
+        this.activa.cliente_id = contacto.cliente_id
+        this.activa.cliente = contacto.cliente || null
+        this.activa.lead_estado = 'convertido'
+        this.activa.archivada = false
+      }
+      this.cargarConversaciones()
+    },
+    onClienteCreado (cliente) {
+      // El cliente ya fue creado por el wizard; ahora vinculamos la conversación activa.
+      if (!cliente || !cliente.id || !this.activa) return
+      const contactoId = this.activa.id
+      Api.request('POST', 'whatsapp/conversaciones/' + contactoId + '/vincular', { cliente_id: cliente.id })
+        .then((resp) => {
+          const c = (resp.data && resp.data.data) || null
+          this.onVinculado(c)
+        })
+        .catch((e) => {
+          const msg = (e.response && e.response.data && e.response.data.message) || 'El cliente se creó pero no se pudo vincular la conversación.'
+          this.mostrarError(msg)
+        })
+    },
+    abrirFichaCliente () {
+      // La ficha se edita desde el listado de clientes; llevamos al usuario ahí para completarla.
+      this.$router.push('/clientes/listado').catch(() => {})
+    },
+    onTemplateEnviado (m) {
+      if (m && this.activa && !this.mensajes.some((x) => x.id === m.id)) {
+        this.mensajes.push(m)
+        this.$nextTick(this.scrollAbajo)
+      }
+      this.cargarConversaciones()
+    },
+    desvincular () {
+      if (!this.activa || this.accionando) return
+      this.accionando = true
+      Api.request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/desvincular').then(() => {
+        this.activa.cliente_id = null
+        this.activa.cliente = null
+        this.activa.lead_estado = 'nuevo'
+        this.accionando = false
+        this.cargarConversaciones()
+      }).catch((e) => {
+        this.accionando = false
+        this.mostrarError((e.response && e.response.data && e.response.data.message) || 'No se pudo desvincular.')
+      })
+    },
+    descartar () {
+      if (!this.activa || this.accionando) return
+      this.accionando = true
+      Api.request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/descartar').then(() => {
+        this.activa.archivada = true
+        this.activa.lead_estado = 'descartado'
+        this.accionando = false
+        this.cargarConversaciones()
+      }).catch((e) => {
+        this.accionando = false
+        this.mostrarError((e.response && e.response.data && e.response.data.message) || 'No se pudo descartar el lead.')
+      })
+    },
+    reactivar () {
+      if (!this.activa || this.accionando) return
+      this.accionando = true
+      Api.request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/reactivar').then(() => {
+        this.activa.archivada = false
+        this.activa.lead_estado = this.activa.cliente_id ? 'convertido' : 'nuevo'
+        this.accionando = false
+        this.cargarConversaciones()
+      }).catch((e) => {
+        this.accionando = false
+        this.mostrarError((e.response && e.response.data && e.response.data.message) || 'No se pudo reactivar el lead.')
+      })
+    },
     titulo (c) {
       if (c.cliente && c.cliente.nombre_completo) return c.cliente.nombre_completo
       return c.profile_name || c.telefono || c.wa_id
@@ -328,10 +459,16 @@ export default {
 .wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer; }
 .wa-textarea { resize: none; flex: 1; }
 .wa-send { margin-left: 6px; }
-.wa-cerrada { font-size: 12px; padding: 4px 0; }
+.wa-cerrada { font-size: 12px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wa-cerrada .btn { flex-shrink: 0; }
 .wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px; }
 .wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wa-adjunto-x { color: #c00; }
+.wa-header-acciones .label { vertical-align: middle; }
+.wa-header-acciones .btn-xs { margin-left: 4px; vertical-align: middle; }
+.wa-header-acciones .wa-lead-acciones { margin-left: 6px; }
+.wa-header-acciones .wa-desvincular { padding: 0 4px; color: #999; }
+.wa-header-acciones .wa-desvincular:hover { color: #c00; }
 .wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center; }
 .wa-error .wa-error-x { color: #a94442; margin-left: auto; }
 </style>

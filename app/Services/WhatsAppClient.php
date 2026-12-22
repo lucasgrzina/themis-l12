@@ -139,6 +139,43 @@ class WhatsAppClient
         ]);
     }
 
+    /**
+     * Lista las plantillas de la WABA (paginado). GET /{waba_id}/message_templates.
+     * Devuelve ['ok'=>true,'templates'=>[...]] o ['ok'=>false,'error'].
+     */
+    public function listarTemplates(): array
+    {
+        if (!$this->habilitado()) {
+            return ['ok' => false, 'error' => 'WhatsApp deshabilitado o sin credenciales'];
+        }
+        $waba = config('themis.whatsapp.waba_id');
+        if (!$waba) {
+            return ['ok' => false, 'error' => 'Falta el WABA ID en la configuración'];
+        }
+        try {
+            $templates = [];
+            $url = $this->baseUrl() . '/' . $waba . '/message_templates';
+            $params = ['limit' => 100, 'fields' => 'name,language,status,category,components'];
+            // Pagina siguiendo paging.next (tope de seguridad por si hay muchas).
+            for ($i = 0; $i < 20 && $url; $i++) {
+                $resp = $this->http()->get($url, $params);
+                $params = []; // la URL de 'next' ya incluye los query params
+                if (!$resp->successful()) {
+                    Log::error('WhatsApp: listado de templates fallido ' . $resp->status() . ' ' . $resp->body());
+                    return ['ok' => false, 'status' => $resp->status(), 'error' => $resp->json('error.message') ?? $resp->body()];
+                }
+                foreach ($resp->json('data', []) as $t) {
+                    $templates[] = $t;
+                }
+                $url = $resp->json('paging.next');
+            }
+            return ['ok' => true, 'templates' => $templates];
+        } catch (\Exception $e) {
+            Log::error('WhatsApp: excepcion al listar templates: ' . $e->getMessage());
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
     /** Marca como leidos (doble check azul) a partir del wamid recibido. */
     public function marcarLeido(string $wamid): array
     {

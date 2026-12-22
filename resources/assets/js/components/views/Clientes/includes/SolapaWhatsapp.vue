@@ -10,6 +10,21 @@
         Este cliente todavía no tiene un número de WhatsApp vinculado o no registra mensajes.
         Cuando escriba (o le escriban) desde el número cargado en sus teléfonos, el hilo aparece acá.
       </p>
+      <p v-can="'whatsapp:U'" style="margin-top:10px;">
+        <button class="btn btn-sm btn-success" @click="mostrarTemplate = true">
+          <i class="fa fa-commenting-o"></i> Enviar plantilla al cliente
+        </button>
+        <small class="text-muted">Inicia la conversación con una plantilla aprobada usando el teléfono de la ficha.</small>
+      </p>
+      <p v-can="'whatsapp:U'" style="margin-top:6px;">
+        <button class="btn btn-sm btn-default" @click="abrirEvento('bienvenida')">
+          <i class="fa fa-handshake-o"></i> Enviar bienvenida
+        </button>
+        <button class="btn btn-sm btn-default" @click="abrirEvento('aviso_general')">
+          <i class="fa fa-bullhorn"></i> Enviar aviso general
+        </button>
+        <small class="text-muted">Usan la plantilla mapeada a cada evento (Plantillas WA).</small>
+      </p>
     </div>
 
     <template v-else>
@@ -72,22 +87,42 @@
             </button>
           </div>
         </template>
-        <div v-else class="text-muted wa-cerrada">
-          <i class="fa fa-lock"></i>
-          Ventana de 24h cerrada. Para escribir hace falta una plantilla aprobada (próxima etapa).
+        <div v-else class="wa-cerrada">
+          <span class="text-muted">
+            <i class="fa fa-lock"></i>
+            Ventana de 24h cerrada. Para escribir se usa una plantilla aprobada.
+          </span>
+          <span class="wa-cerrada-acciones">
+            <button class="btn btn-default btn-sm" @click="abrirEvento('bienvenida')" title="Enviar bienvenida">
+              <i class="fa fa-handshake-o"></i> Bienvenida
+            </button>
+            <button class="btn btn-default btn-sm" @click="abrirEvento('aviso_general')" title="Enviar aviso general">
+              <i class="fa fa-bullhorn"></i> Aviso general
+            </button>
+            <button class="btn btn-success btn-sm" @click="mostrarTemplate = true">
+              <i class="fa fa-commenting-o"></i> Enviar plantilla
+            </button>
+          </span>
         </div>
       </div>
     </template>
+
+    <!-- Enviar plantilla: a la conversación si existe, o al cliente (por teléfono) si todavía no hay hilo -->
+    <enviar-template v-model="mostrarTemplate" :contacto="contacto" :cliente-id="clienteId" @enviado="onTemplateEnviado"></enviar-template>
+    <!-- Enviar aviso por evento (bienvenida / aviso_general): usa la plantilla mapeada al evento -->
+    <enviar-template v-model="mostrarEvento" :cliente-id="clienteId" :evento="eventoActivo" @enviado="onTemplateEnviado"></enviar-template>
   </div>
 </template>
 
 <script>
 import Api from '../../../../api'
 import whatsappHilo from '../../../../mixins/whatsappHilo'
+import EnviarTemplate from '../../Whatsapp/EnviarTemplate.vue'
 
 export default {
   name: 'SolapaWhatsapp',
   mixins: [whatsappHilo],
+  components: { EnviarTemplate },
   props: {
     clienteId: { type: [Number, String], required: true },
     active: { type: Boolean, default: false }
@@ -100,6 +135,9 @@ export default {
       texto: '',
       adjunto: null,
       enviando: false,
+      mostrarTemplate: false,
+      mostrarEvento: false,
+      eventoActivo: null,
       _cargado: false,
       _canal: null
     }
@@ -180,8 +218,23 @@ export default {
         this.mostrarError(msg)
       })
     },
+    abrirEvento (ev) {
+      this.eventoActivo = ev
+      this.mostrarEvento = true
+    },
     verImagen (m) {
       if (m.media_url) window.open(m.media_url, '_blank')
+    },
+    onTemplateEnviado (m) {
+      // Si no había conversación, el aviso creó una: recargamos para traer el contacto y el hilo.
+      if (!this.contacto) {
+        this.cargar()
+        return
+      }
+      if (m && !this.mensajes.some((x) => x.id === m.id)) {
+        this.mensajes.push(m)
+        this.$nextTick(this.scrollAbajo)
+      }
     },
     suscribir () {
       if (!window.Echo) return
@@ -222,7 +275,9 @@ export default {
 .wa-solapa-compositor .wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer; }
 .wa-solapa-compositor .wa-textarea { resize: none; flex: 1; }
 .wa-solapa-compositor .wa-send { margin-left: 6px; }
-.wa-solapa-compositor .wa-cerrada { font-size: 12px; padding: 4px 0; }
+.wa-solapa-compositor .wa-cerrada { font-size: 12px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wa-solapa-compositor .wa-cerrada .btn { flex-shrink: 0; }
+.wa-solapa-compositor .wa-cerrada-acciones { display: flex; gap: 6px; flex-shrink: 0; }
 .wa-solapa-compositor .wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px; }
 .wa-solapa-compositor .wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wa-solapa-compositor .wa-adjunto-x { color: #c00; }

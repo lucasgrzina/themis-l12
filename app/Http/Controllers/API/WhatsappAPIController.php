@@ -4,10 +4,15 @@ namespace App\Http\Controllers\API;
 
 use App\Events\WaMensajeRecibido;
 use App\Http\Controllers\AppBaseController;
+use App\Models\Cliente;
 use App\Models\WaContacto;
 use App\Models\WaMensaje;
+use App\Models\WaTemplate;
 use App\Services\WhatsAppClient;
+use App\Services\WhatsAppNotifier;
+use App\Support\WaPhone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,15 +34,21 @@ class WhatsappAPIController extends AppBaseController
     public function conversaciones(Request $request)
     {
         $q = WaContacto::query()
-            ->with('cliente:id,nombre_completo,cuit')
-            ->where('archivada', false);
+            ->with('cliente:id,nombre_completo,cuit');
 
         switch ($request->get('filtro', 'todas')) {
             case 'leads':
-                $q->whereNull('cliente_id');
+                $q->where('archivada', false)->whereNull('cliente_id');
                 break;
             case 'clientes':
-                $q->whereNotNull('cliente_id');
+                $q->where('archivada', false)->whereNotNull('cliente_id');
+                break;
+            case 'descartados':
+                // Leads archivados (descartados); se pueden reactivar.
+                $q->where('archivada', true);
+                break;
+            default: // todas: activas (no archivadas)
+                $q->where('archivada', false);
                 break;
         }
 
@@ -75,6 +86,7 @@ class WhatsappAPIController extends AppBaseController
                     'cuit'            => $c->cliente->cuit,
                 ] : null,
                 'lead_estado'       => $c->lead_estado,
+                'archivada'         => (bool) $c->archivada,
                 'no_leidos'         => $c->no_leidos,
                 'ventana_abierta'   => $c->ventanaAbierta(),
                 'ultimo_mensaje_at' => optional($c->ultimo_mensaje_at)->toIso8601String(),
@@ -236,6 +248,216 @@ class WhatsappAPIController extends AppBaseController
     }
 
     /**
+     * Plantillas aprobadas disponibles para enviar (selector del front).
+     * GET whatsapp/templates
+     */
+    public function templates()
+    {
+        $items = WaTemplate::aprobadas()->orderBy('meta_name')->get()->map(function (WaTemplate $t) {
+            return [
+                'id'        => $t->id,
+                'meta_name' => $t->meta_name,
+                'idioma'    => $t->idioma,
+                'categoria' => $t->categoria,
+                'cuerpo'    => $t->cuerpo,
+                'variables' => $t->placeholdersCuerpo(),
+            ];
+        })->all();
+
+        return $this->sendResponse($items, trans('api.success'));
+    }
+
+    /**
+     * Envia una plantilla aprobada (valido tambien fuera de la ventana de 24h).
+     * POST whatsapp/conversaciones/{id}/enviar-template  body: { template_id, variables: {placeholder: texto} }
+     */
+    public function enviarTemplate(Request $request, $id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+
+        $tpl = WaTemplate::aprobadas()->find((int) $request->get('template_id'));
+        if (!$tpl) {
+            return $this->sendError('La plantilla no existe o no está aprobada.', 422);
+        }
+
+        $valores = (array) $request->get('variables', []);
+        foreach ($tpl->placeholdersCuerpo() as $p) {
+            if (!isset($valores[$p]) || trim((string) $valores[$p]) === '') {
+                return $this->sendError('Completá todas las variables de la plantilla.', 422);
+            }
+        }
+
+        $componentes = $tpl->componentesEnvio($valores);
+        $res = app(WhatsAppClient::class)->enviarTemplate($contacto->wa_id, $tpl->meta_name, $tpl->idioma, $componentes);
+        if (empty($res['ok'])) {
+            return $this->sendError('No se pudo enviar la plantilla: ' . ($res['error'] ?? 'error de WhatsApp'), 502);
+        }
+
+        $mensaje = $this->registrarSaliente($contacto, [
+            'wa_message_id' => $res['wamid'] ?? null,
+            'tipo'          => 'template',
+            'cuerpo'        => $tpl->render($valores),
+        ], $request->user());
+
+        return $this->sendResponse($mensaje->toArray(), trans('api.success'));
+    }
+
+    /**
+     * Administracion de plantillas (todas, no solo aprobadas) + catalogo de eventos.
+     * GET whatsapp/templates/admin
+     */
+    public function templatesAdmin()
+    {
+        $items = WaTemplate::orderBy('meta_name')->get()->map(function (WaTemplate $t) {
+            return [
+                'id'        => $t->id,
+                'meta_name' => $t->meta_name,
+                'idioma'    => $t->idioma,
+                'categoria' => $t->categoria,
+                'estado'    => $t->estado,
+                'cuerpo'    => $t->cuerpo,
+                'variables' => $t->placeholdersCuerpo(),
+                'evento'    => $t->evento,
+                'activo'    => (bool) $t->activo,
+            ];
+        })->all();
+
+        return $this->sendResponse([
+            'templates' => $items,
+            'eventos'   => WaTemplate::eventosDisponibles(),
+        ], trans('api.success'));
+    }
+
+    /**
+     * Actualiza el mapeo a evento y el estado activo de una plantilla.
+     * PUT whatsapp/templates/{id}  body: { evento, activo }
+     */
+    public function actualizarTemplate(Request $request, $id)
+    {
+        $tpl = WaTemplate::findOrFail($id);
+
+        $evento = $request->get('evento');
+        $evento = $evento === '' ? null : $evento;
+        if ($evento !== null && !array_key_exists($evento, WaTemplate::eventosDisponibles())) {
+            return $this->sendError('El evento seleccionado no es válido.', 422);
+        }
+
+        // Un evento solo puede estar mapeado a una plantilla: se libera de las demas.
+        if ($evento !== null) {
+            WaTemplate::where('evento', $evento)->where('id', '!=', $tpl->id)->update(['evento' => null]);
+        }
+
+        $tpl->evento = $evento;
+        if ($request->has('activo')) {
+            $tpl->activo = (bool) $request->get('activo');
+        }
+        $tpl->save();
+
+        return $this->sendResponse($tpl->toArray(), trans('api.success'));
+    }
+
+    /**
+     * Catalogo de eventos de Themis con la plantilla aprobada mapeada a cada uno (si existe).
+     * Pensado para que la UI sepa, por evento, que plantilla se usara y que variables pedir.
+     * GET whatsapp/eventos
+     */
+    public function eventos()
+    {
+        $items = [];
+        foreach (WaTemplate::eventosDisponibles() as $key => $label) {
+            $tpl = WaTemplate::aprobadas()->porEvento($key)->first();
+            $items[] = [
+                'evento'   => $key,
+                'label'    => $label,
+                'template' => $tpl ? [
+                    'id'        => $tpl->id,
+                    'meta_name' => $tpl->meta_name,
+                    'idioma'    => $tpl->idioma,
+                    'cuerpo'    => $tpl->cuerpo,
+                    'variables' => $tpl->placeholdersCuerpo(),
+                ] : null,
+            ];
+        }
+
+        return $this->sendResponse($items, trans('api.success'));
+    }
+
+    /**
+     * Aviso manual a un cliente usando la plantilla MAPEADA a un evento de Themis
+     * (motor WhatsAppNotifier::avisarPorEvento). Se dispara a mano: NO engancha
+     * automaticamente los eventos del dominio. Funciona aunque el cliente no tenga
+     * conversacion (la plantilla abre la ventana de 24h).
+     * POST whatsapp/clientes/{clienteId}/avisar-evento  body: { evento, variables: {placeholder: texto} }
+     */
+    public function avisarClientePorEvento(Request $request, $clienteId)
+    {
+        $cliente = Cliente::find($clienteId);
+        if (!$cliente) {
+            return $this->sendError('El cliente no existe.', 404);
+        }
+
+        $evento = $request->get('evento');
+        if (!$evento || !array_key_exists($evento, WaTemplate::eventosDisponibles())) {
+            return $this->sendError('El evento seleccionado no es válido.', 422);
+        }
+
+        $valores = (array) $request->get('variables', []);
+        $res = app(WhatsAppNotifier::class)->avisarPorEvento($cliente, $evento, $valores, $request->user());
+        if (empty($res['ok'])) {
+            return $this->sendError('No se pudo enviar el aviso: ' . ($res['error'] ?? 'error'), 502);
+        }
+
+        $mensaje = WaMensaje::find($res['mensaje_id']);
+        return $this->sendResponse($mensaje ? $mensaje->toArray() : $res, trans('api.success'));
+    }
+
+    /**
+     * Dispara la sincronizacion de plantillas desde Meta (equivale a `php artisan whatsapp:sync-templates`).
+     * POST whatsapp/templates/sync
+     */
+    public function sincronizarTemplates()
+    {
+        try {
+            $code = Artisan::call('whatsapp:sync-templates');
+            $salida = trim(Artisan::output());
+            if ($code !== 0) {
+                return $this->sendError('No se pudieron sincronizar las plantillas. ' . $salida, 502);
+            }
+            return $this->sendResponse(['salida' => $salida], trans('api.success'));
+        } catch (\Exception $e) {
+            Log::error('WhatsApp: fallo sincronizando plantillas: ' . $e->getMessage());
+            return $this->sendError('Error al sincronizar las plantillas: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Aviso manual a un cliente por plantilla (motor WhatsAppNotifier). Funciona aunque el cliente
+     * no tenga conversacion: se inicia con la plantilla usando el telefono de su ficha.
+     * POST whatsapp/clientes/{clienteId}/avisar  body: { template_id, variables }
+     */
+    public function avisarCliente(Request $request, $clienteId)
+    {
+        $cliente = Cliente::find($clienteId);
+        if (!$cliente) {
+            return $this->sendError('El cliente no existe.', 404);
+        }
+
+        $tpl = WaTemplate::aprobadas()->find((int) $request->get('template_id'));
+        if (!$tpl) {
+            return $this->sendError('La plantilla no existe o no está aprobada.', 422);
+        }
+
+        $valores = (array) $request->get('variables', []);
+        $res = app(WhatsAppNotifier::class)->avisar($cliente, $tpl, $valores, $request->user());
+        if (empty($res['ok'])) {
+            return $this->sendError('No se pudo enviar el aviso: ' . ($res['error'] ?? 'error'), 502);
+        }
+
+        $mensaje = WaMensaje::find($res['mensaje_id']);
+        return $this->sendResponse($mensaje ? $mensaje->toArray() : $res, trans('api.success'));
+    }
+
+    /**
      * Guarda el adjunto de un mensaje en la solapa Docs del cliente vinculado.
      * POST whatsapp/mensajes/{id}/guardar-doc
      */
@@ -301,6 +523,169 @@ class WhatsappAPIController extends AppBaseController
             'mensaje'   => $mensaje->toArray(),
             'documento' => $doc->toArray(),
         ], trans('api.success'));
+    }
+
+    /**
+     * Busca clientes para vincular un lead (autocomplete por nombre, CUIT o telefono).
+     * GET whatsapp/clientes/buscar?q=texto
+     */
+    public function buscarClientes(Request $request)
+    {
+        $texto = trim((string) $request->get('q', ''));
+        if (mb_strlen($texto) < 2) {
+            return $this->sendResponse([], trans('api.success'));
+        }
+        $digitos = preg_replace('/\D+/', '', $texto);
+
+        $clientes = Cliente::query()
+            ->where(function ($w) use ($texto, $digitos) {
+                $w->where('nombre_completo', 'like', "%{$texto}%")
+                  ->orWhere('cuit', 'like', "%{$texto}%");
+                if (strlen($digitos) >= 4) {
+                    $w->orWhere('telefonos', 'like', "%{$digitos}%");
+                }
+            })
+            ->orderBy('nombre_completo')
+            ->limit(15)
+            ->get(['id', 'nombre_completo', 'cuit', 'telefonos']);
+
+        return $this->sendResponse($this->mapClientes($clientes), trans('api.success'));
+    }
+
+    /**
+     * Sugiere clientes cuyo telefono se parece al del lead (ultimos 10 digitos del wa_id).
+     * GET whatsapp/conversaciones/{id}/candidatos
+     */
+    public function candidatos($id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+        $clave = WaPhone::claveComparacion($contacto->wa_id);
+        if (strlen($clave) < 8) {
+            return $this->sendResponse([], trans('api.success'));
+        }
+
+        $clientes = Cliente::query()
+            ->where('telefonos', 'like', "%{$clave}%")
+            ->orderBy('nombre_completo')
+            ->limit(10)
+            ->get(['id', 'nombre_completo', 'cuit', 'telefonos']);
+
+        return $this->sendResponse($this->mapClientes($clientes), trans('api.success'));
+    }
+
+    /**
+     * Vincula la conversacion (lead) a un cliente existente.
+     * POST whatsapp/conversaciones/{id}/vincular  body: { cliente_id }
+     */
+    public function vincular(Request $request, $id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+        $clienteId = (int) $request->get('cliente_id');
+        $cliente = Cliente::find($clienteId);
+        if (!$cliente) {
+            return $this->sendError('El cliente seleccionado no existe.', 404);
+        }
+
+        $contacto->cliente_id  = $cliente->id;
+        $contacto->lead_estado = 'convertido';
+        $contacto->archivada   = false;
+        $contacto->save();
+
+        $this->agregarTelefonoACliente($cliente, $contacto->wa_id);
+
+        return $this->sendResponse(
+            $contacto->load('cliente:id,nombre_completo,cuit')->toArray(),
+            trans('api.success')
+        );
+    }
+
+    /**
+     * Desvincula la conversacion de su cliente (vuelve a ser lead).
+     * POST whatsapp/conversaciones/{id}/desvincular
+     */
+    public function desvincular($id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+        $contacto->update([
+            'cliente_id'  => null,
+            'lead_estado' => 'nuevo',
+        ]);
+
+        return $this->sendResponse($contacto->toArray(), trans('api.success'));
+    }
+
+    /**
+     * Descarta un lead: lo marca y lo archiva (sale de la bandeja, recuperable).
+     * POST whatsapp/conversaciones/{id}/descartar
+     */
+    public function descartar($id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+        $contacto->update([
+            'lead_estado' => 'descartado',
+            'archivada'   => true,
+        ]);
+
+        return $this->sendResponse($contacto->toArray(), trans('api.success'));
+    }
+
+    /**
+     * Reactiva un lead descartado (vuelve a la bandeja).
+     * POST whatsapp/conversaciones/{id}/reactivar
+     */
+    public function reactivar($id)
+    {
+        $contacto = WaContacto::findOrFail($id);
+        $contacto->update([
+            'archivada'   => false,
+            'lead_estado' => $contacto->cliente_id ? 'convertido' : 'nuevo',
+        ]);
+
+        return $this->sendResponse($contacto->toArray(), trans('api.success'));
+    }
+
+    /** Proyeccion liviana de clientes para los selectores de vinculacion. */
+    protected function mapClientes($clientes): array
+    {
+        return $clientes->map(function (Cliente $c) {
+            $tels = collect((array) $c->telefonos)
+                ->pluck('val')
+                ->filter()
+                ->take(3)
+                ->implode(', ');
+            return [
+                'id'              => $c->id,
+                'nombre_completo' => $c->nombre_completo,
+                'cuit'            => $c->cuit,
+                'telefonos'       => $tels,
+            ];
+        })->all();
+    }
+
+    /**
+     * Agrega el numero de WhatsApp a la ficha del cliente (telefonos[]) si todavia no lo tiene,
+     * para que el match automatico lo reconozca en el futuro. Compara por los ultimos 10 digitos.
+     */
+    protected function agregarTelefonoACliente(Cliente $cliente, ?string $waId): void
+    {
+        $clave = WaPhone::claveComparacion($waId);
+        if (strlen($clave) < 8) {
+            return;
+        }
+
+        $telefonos = array_values(array_filter((array) $cliente->telefonos, function ($t) {
+            return is_array($t) && !empty($t['val']);
+        }));
+
+        foreach ($telefonos as $t) {
+            if (strpos(preg_replace('/\D+/', '', (string) $t['val']), $clave) !== false) {
+                return; // ya lo tiene
+            }
+        }
+
+        $telefonos[] = ['val' => WaPhone::e164($waId), 'tipo' => 'WhatsApp'];
+        $cliente->telefonos = $telefonos;
+        $cliente->save();
     }
 
     /** Crea el registro del mensaje saliente, actualiza la conversacion y lo emite por Reverb. */

@@ -2317,6 +2317,11 @@ var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     value: {
       type: Boolean,
       "default": false
+    },
+    // Telefono a precargar en el primer contacto (ej: al crear un cliente desde un lead de WhatsApp).
+    prefillTelefono: {
+      type: String,
+      "default": ''
     }
   },
   data: function data() {
@@ -2435,6 +2440,10 @@ var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     reset: function reset() {
       this.step = 1;
       this.form = this.nuevoForm();
+      if (this.prefillTelefono) {
+        this.form.contactos[0].kind = 'T';
+        this.form.contactos[0].val = this.prefillTelefono;
+      }
       this.files = [];
       this.adjuntos = [];
       this.filtroUsuarios = '';
@@ -5750,11 +5759,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../api */ "./resources/assets/js/api/index.js");
 /* harmony import */ var _mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../../mixins/whatsappHilo */ "./resources/assets/js/mixins/whatsappHilo.js");
+/* harmony import */ var _Whatsapp_EnviarTemplate_vue__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../Whatsapp/EnviarTemplate.vue */ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue");
+
 
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   name: 'SolapaWhatsapp',
   mixins: [_mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__["default"]],
+  components: {
+    EnviarTemplate: _Whatsapp_EnviarTemplate_vue__WEBPACK_IMPORTED_MODULE_2__["default"]
+  },
   props: {
     clienteId: {
       type: [Number, String],
@@ -5773,6 +5787,9 @@ __webpack_require__.r(__webpack_exports__);
       texto: '',
       adjunto: null,
       enviando: false,
+      mostrarTemplate: false,
+      mostrarEvento: false,
+      eventoActivo: null,
       _cargado: false,
       _canal: null
     };
@@ -5859,8 +5876,25 @@ __webpack_require__.r(__webpack_exports__);
         _this2.mostrarError(msg);
       });
     },
+    abrirEvento: function abrirEvento(ev) {
+      this.eventoActivo = ev;
+      this.mostrarEvento = true;
+    },
     verImagen: function verImagen(m) {
       if (m.media_url) window.open(m.media_url, '_blank');
+    },
+    onTemplateEnviado: function onTemplateEnviado(m) {
+      // Si no había conversación, el aviso creó una: recargamos para traer el contacto y el hilo.
+      if (!this.contacto) {
+        this.cargar();
+        return;
+      }
+      if (m && !this.mensajes.some(function (x) {
+        return x.id === m.id;
+      })) {
+        this.mensajes.push(m);
+        this.$nextTick(this.scrollAbajo);
+      }
     },
     suscribir: function suscribir() {
       var _this3 = this;
@@ -9296,6 +9330,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(laravel_vue_pagination__WEBPACK_IMPORTED_MODULE_5__);
 /* harmony import */ var _ConfigArchivado_vue__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./ConfigArchivado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/ConfigArchivado.vue");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
 function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
@@ -9324,7 +9364,8 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
       canFilter: false,
       firstFilter: false,
       info: {
-        areas: []
+        areas: [],
+        estado_tra: []
       },
       apiUrl: '',
       uri: 'informes/tramites-historicos',
@@ -9337,7 +9378,8 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
         user_id: 0,
         responsable_area: false,
         responsable_id: 0,
-        solo_no_destruidas: false,
+        estado_tramite_id: null,
+        carpeta_destruida: 'todos',
         sort_by: 'fecha_archivo',
         sort_dir: 'desc',
         page: 1
@@ -9385,10 +9427,16 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     var _this = this;
     this.apiUrl = _config__WEBPACK_IMPORTED_MODULE_2__["default"].serverURI.concat('informes').concat(this.uri);
     this.filtros.area_id = this.area.id;
-    _api__WEBPACK_IMPORTED_MODULE_3__["default"].combos('responsables/' + this.area.id).then(function (resp) {
-      _this.info.responsables = resp.data;
+    Promise.all([_api__WEBPACK_IMPORTED_MODULE_3__["default"].combos('responsables/' + this.area.id), _api__WEBPACK_IMPORTED_MODULE_3__["default"].combos('informes/tramites-historicos/' + this.area.id)]).then(function (_ref) {
+      var _ref2 = _slicedToArray(_ref, 2),
+        respResponsables = _ref2[0],
+        respEstados = _ref2[1];
+      _this.info.responsables = respResponsables.data;
+      _this.info.estado_tra = respEstados.data.estado_tra;
       _this.filtros.responsable_id = 0;
       _this.canFilter = true;
+      // El listado arranca ya filtrado (sin esperar el click en "Filtrar").
+      _this.doFilter();
     });
   },
   methods: {
@@ -11092,6 +11140,10 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
     this.$events.$off('time-timer:finished', this.onTimerFinished);
   },
   methods: {
+    formatoHoras: function formatoHoras(minutos) {
+      var m = parseInt(minutos, 10) || 0;
+      return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' hs';
+    },
     onTimerFinished: function onTimerFinished() {
       if (this.firstFilter) this.getData();
     },
@@ -15394,11 +15446,22 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../api */ "./resources/assets/js/api/index.js");
 /* harmony import */ var _mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../mixins/whatsappHilo */ "./resources/assets/js/mixins/whatsappHilo.js");
+/* harmony import */ var _VincularLead_vue__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./VincularLead.vue */ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue");
+/* harmony import */ var _EnviarTemplate_vue__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./EnviarTemplate.vue */ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue");
+/* harmony import */ var _Clientes_AltaRapida_vue__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../Clientes/AltaRapida.vue */ "./resources/assets/js/components/views/Clientes/AltaRapida.vue");
+
+
+
 
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   name: 'WhatsappBandeja',
   mixins: [_mixins_whatsappHilo__WEBPACK_IMPORTED_MODULE_1__["default"]],
+  components: {
+    VincularLead: _VincularLead_vue__WEBPACK_IMPORTED_MODULE_2__["default"],
+    EnviarTemplate: _EnviarTemplate_vue__WEBPACK_IMPORTED_MODULE_3__["default"],
+    AltaRapida: _Clientes_AltaRapida_vue__WEBPACK_IMPORTED_MODULE_4__["default"]
+  },
   data: function data() {
     return {
       conversaciones: [],
@@ -15411,6 +15474,11 @@ __webpack_require__.r(__webpack_exports__);
       texto: '',
       adjunto: null,
       enviando: false,
+      accionando: false,
+      mostrarVincular: false,
+      mostrarAlta: false,
+      mostrarTemplate: false,
+      prefillTelefono: '',
       _debounce: null,
       _canal: null
     };
@@ -15553,6 +15621,96 @@ __webpack_require__.r(__webpack_exports__);
       var el = this.$refs.hilo;
       if (el) el.scrollTop = el.scrollHeight;
     },
+    // --- Gestión de leads (Fase 3) ---
+    abrirVincular: function abrirVincular() {
+      if (!this.activa) return;
+      this.mostrarVincular = true;
+    },
+    nuevoClienteDesdeLead: function nuevoClienteDesdeLead() {
+      if (!this.activa) return;
+      this.prefillTelefono = this.activa.telefono || this.activa.wa_id || '';
+      this.mostrarAlta = true;
+    },
+    onVinculado: function onVinculado(contacto) {
+      if (contacto && this.activa && contacto.id === this.activa.id) {
+        this.activa.cliente_id = contacto.cliente_id;
+        this.activa.cliente = contacto.cliente || null;
+        this.activa.lead_estado = 'convertido';
+        this.activa.archivada = false;
+      }
+      this.cargarConversaciones();
+    },
+    onClienteCreado: function onClienteCreado(cliente) {
+      var _this5 = this;
+      // El cliente ya fue creado por el wizard; ahora vinculamos la conversación activa.
+      if (!cliente || !cliente.id || !this.activa) return;
+      var contactoId = this.activa.id;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + contactoId + '/vincular', {
+        cliente_id: cliente.id
+      }).then(function (resp) {
+        var c = resp.data && resp.data.data || null;
+        _this5.onVinculado(c);
+      })["catch"](function (e) {
+        var msg = e.response && e.response.data && e.response.data.message || 'El cliente se creó pero no se pudo vincular la conversación.';
+        _this5.mostrarError(msg);
+      });
+    },
+    abrirFichaCliente: function abrirFichaCliente() {
+      // La ficha se edita desde el listado de clientes; llevamos al usuario ahí para completarla.
+      this.$router.push('/clientes/listado')["catch"](function () {});
+    },
+    onTemplateEnviado: function onTemplateEnviado(m) {
+      if (m && this.activa && !this.mensajes.some(function (x) {
+        return x.id === m.id;
+      })) {
+        this.mensajes.push(m);
+        this.$nextTick(this.scrollAbajo);
+      }
+      this.cargarConversaciones();
+    },
+    desvincular: function desvincular() {
+      var _this6 = this;
+      if (!this.activa || this.accionando) return;
+      this.accionando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/desvincular').then(function () {
+        _this6.activa.cliente_id = null;
+        _this6.activa.cliente = null;
+        _this6.activa.lead_estado = 'nuevo';
+        _this6.accionando = false;
+        _this6.cargarConversaciones();
+      })["catch"](function (e) {
+        _this6.accionando = false;
+        _this6.mostrarError(e.response && e.response.data && e.response.data.message || 'No se pudo desvincular.');
+      });
+    },
+    descartar: function descartar() {
+      var _this7 = this;
+      if (!this.activa || this.accionando) return;
+      this.accionando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/descartar').then(function () {
+        _this7.activa.archivada = true;
+        _this7.activa.lead_estado = 'descartado';
+        _this7.accionando = false;
+        _this7.cargarConversaciones();
+      })["catch"](function (e) {
+        _this7.accionando = false;
+        _this7.mostrarError(e.response && e.response.data && e.response.data.message || 'No se pudo descartar el lead.');
+      });
+    },
+    reactivar: function reactivar() {
+      var _this8 = this;
+      if (!this.activa || this.accionando) return;
+      this.accionando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/conversaciones/' + this.activa.id + '/reactivar').then(function () {
+        _this8.activa.archivada = false;
+        _this8.activa.lead_estado = _this8.activa.cliente_id ? 'convertido' : 'nuevo';
+        _this8.accionando = false;
+        _this8.cargarConversaciones();
+      })["catch"](function (e) {
+        _this8.accionando = false;
+        _this8.mostrarError(e.response && e.response.data && e.response.data.message || 'No se pudo reactivar el lead.');
+      });
+    },
     titulo: function titulo(c) {
       if (c.cliente && c.cliente.nombre_completo) return c.cliente.nombre_completo;
       return c.profile_name || c.telefono || c.wa_id;
@@ -15560,6 +15718,408 @@ __webpack_require__.r(__webpack_exports__);
     inicial: function inicial(c) {
       var t = this.titulo(c) || '?';
       return t.trim().charAt(0).toUpperCase();
+    }
+  }
+});
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js":
+/*!******************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js ***!
+  \******************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! vue-strap */ "./node_modules/vue-strap/dist/vue-strap.js");
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(vue_strap__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../api */ "./resources/assets/js/api/index.js");
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'WhatsappEnviarTemplate',
+  components: {
+    modal: vue_strap__WEBPACK_IMPORTED_MODULE_0__.modal
+  },
+  props: {
+    value: {
+      type: Boolean,
+      "default": false
+    },
+    // Enviar a una conversación existente (bandeja/solapa con hilo)...
+    contacto: {
+      type: Object,
+      "default": null
+    },
+    // ...o avisar a un cliente aunque no tenga conversación (usa el teléfono de su ficha).
+    clienteId: {
+      type: [Number, String],
+      "default": null
+    },
+    nombreDestino: {
+      type: String,
+      "default": ''
+    },
+    // Modo evento: en vez del selector, usa la plantilla MAPEADA a este evento de Themis
+    // (bienvenida, aviso_general, ...) y envía por whatsapp/clientes/{id}/avisar-evento.
+    evento: {
+      type: String,
+      "default": null
+    }
+  },
+  data: function data() {
+    return {
+      templates: [],
+      templateId: null,
+      eventoData: null,
+      valores: {},
+      cargando: false,
+      enviando: false,
+      error: null,
+      _cargado: false
+    };
+  },
+  computed: {
+    show: {
+      get: function get() {
+        return this.value;
+      },
+      set: function set(v) {
+        this.$emit('input', v);
+      }
+    },
+    modoEvento: function modoEvento() {
+      return !!this.evento;
+    },
+    tituloModal: function tituloModal() {
+      if (this.modoEvento) return this.eventoData && this.eventoData.label || 'Enviar aviso';
+      return 'Enviar plantilla';
+    },
+    destino: function destino() {
+      if (this.contacto) return this.contacto.profile_name || this.contacto.telefono || this.contacto.wa_id;
+      return this.nombreDestino || null;
+    },
+    seleccionada: function seleccionada() {
+      var _this = this;
+      if (this.modoEvento) return this.eventoData && this.eventoData.template || null;
+      return this.templates.find(function (t) {
+        return t.id === _this.templateId;
+      }) || null;
+    },
+    preview: function preview() {
+      var _this2 = this;
+      if (!this.seleccionada) return '';
+      return (this.seleccionada.cuerpo || '').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, function (m, k) {
+        return _this2.valores[k] && _this2.valores[k].trim() !== '' ? _this2.valores[k] : m;
+      });
+    },
+    puedeEnviar: function puedeEnviar() {
+      var _this3 = this;
+      if (!this.seleccionada) return false;
+      return this.seleccionada.variables.every(function (v) {
+        return _this3.valores[v] && _this3.valores[v].trim() !== '';
+      });
+    }
+  },
+  watch: {
+    value: function value(open) {
+      if (open) {
+        this.templateId = null;
+        this.eventoData = null;
+        this.valores = {};
+        this.error = null;
+        if (this.modoEvento) this.cargarEventos();else this.cargarTemplates();
+      }
+    }
+  },
+  methods: {
+    cargarTemplates: function cargarTemplates() {
+      var _this4 = this;
+      if (this._cargado) return;
+      this.cargando = true;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].get('whatsapp/templates').then(function (resp) {
+        _this4.templates = resp.data || [];
+        _this4.cargando = false;
+        _this4._cargado = true;
+      })["catch"](function () {
+        _this4.cargando = false;
+      });
+    },
+    cargarEventos: function cargarEventos() {
+      var _this5 = this;
+      // Se recarga en cada apertura: el mapeo evento->plantilla puede cambiar.
+      this.cargando = true;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].get('whatsapp/eventos').then(function (resp) {
+        var items = resp.data || [];
+        _this5.eventoData = items.find(function (e) {
+          return e.evento === _this5.evento;
+        }) || null;
+        var nuevos = {};
+        if (_this5.eventoData && _this5.eventoData.template) {
+          (_this5.eventoData.template.variables || []).forEach(function (v) {
+            nuevos[v] = '';
+          });
+        }
+        _this5.valores = nuevos;
+        _this5.cargando = false;
+      })["catch"](function () {
+        _this5.cargando = false;
+      });
+    },
+    rotuloVar: function rotuloVar(v) {
+      return '{{' + v + '}}';
+    },
+    onCambioTemplate: function onCambioTemplate() {
+      var nuevos = {};
+      if (this.seleccionada) {
+        this.seleccionada.variables.forEach(function (v) {
+          nuevos[v] = '';
+        });
+      }
+      this.valores = nuevos;
+      this.error = null;
+    },
+    enviar: function enviar() {
+      var _this6 = this;
+      if (!this.puedeEnviar || this.enviando) return;
+      var url = null;
+      var payload = {};
+      if (this.modoEvento) {
+        if (!this.clienteId) return;
+        url = 'whatsapp/clientes/' + this.clienteId + '/avisar-evento';
+        payload = {
+          evento: this.evento,
+          variables: this.valores
+        };
+      } else {
+        url = this.contacto ? 'whatsapp/conversaciones/' + this.contacto.id + '/enviar-template' : this.clienteId ? 'whatsapp/clientes/' + this.clienteId + '/avisar' : null;
+        payload = {
+          template_id: this.templateId,
+          variables: this.valores
+        };
+      }
+      if (!url) return;
+      this.enviando = true;
+      this.error = null;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].request('POST', url, payload).then(function (resp) {
+        _this6.enviando = false;
+        _this6.show = false;
+        _this6.$emit('enviado', resp.data && resp.data.data || null);
+      })["catch"](function (e) {
+        _this6.enviando = false;
+        _this6.error = e.response && e.response.data && e.response.data.message || 'No se pudo enviar.';
+      });
+    }
+  }
+});
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js":
+/*!**************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js ***!
+  \**************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../api */ "./resources/assets/js/api/index.js");
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'WhatsappPlantillas',
+  data: function data() {
+    return {
+      templates: [],
+      eventos: {},
+      cargando: false,
+      sincronizando: false,
+      aviso: null
+    };
+  },
+  mounted: function mounted() {
+    this.cargar();
+  },
+  methods: {
+    cargar: function cargar() {
+      var _this = this;
+      this.cargando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].get('whatsapp/templates/admin').then(function (resp) {
+        var d = resp.data || {};
+        _this.templates = (d.templates || []).map(function (t) {
+          return Object.assign({
+            _guardando: false
+          }, t);
+        });
+        _this.eventos = d.eventos || {};
+        _this.cargando = false;
+      })["catch"](function () {
+        _this.cargando = false;
+      });
+    },
+    guardar: function guardar(t) {
+      var _this2 = this;
+      t._guardando = true;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('PUT', 'whatsapp/templates/' + t.id, {
+        evento: t.evento,
+        activo: t.activo
+      }).then(function () {
+        t._guardando = false;
+        _this2.aviso = {
+          tipo: 'ok',
+          texto: 'Plantilla "' + t.meta_name + '" actualizada.'
+        };
+      })["catch"](function (e) {
+        t._guardando = false;
+        _this2.aviso = {
+          tipo: 'error',
+          texto: e.response && e.response.data && e.response.data.message || 'No se pudo guardar.'
+        };
+      });
+    },
+    sincronizar: function sincronizar() {
+      var _this3 = this;
+      this.sincronizando = true;
+      this.aviso = null;
+      _api__WEBPACK_IMPORTED_MODULE_0__["default"].request('POST', 'whatsapp/templates/sync').then(function (resp) {
+        _this3.sincronizando = false;
+        var salida = resp.data && resp.data.data && resp.data.data.salida || 'Sincronización completa.';
+        _this3.aviso = {
+          tipo: 'ok',
+          texto: salida
+        };
+        _this3.cargar();
+      })["catch"](function (e) {
+        _this3.sincronizando = false;
+        _this3.aviso = {
+          tipo: 'error',
+          texto: e.response && e.response.data && e.response.data.message || 'No se pudo sincronizar.'
+        };
+      });
+    }
+  }
+});
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js":
+/*!****************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js ***!
+  \****************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! vue-strap */ "./node_modules/vue-strap/dist/vue-strap.js");
+/* harmony import */ var vue_strap__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(vue_strap__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _api__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../api */ "./resources/assets/js/api/index.js");
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'WhatsappVincularLead',
+  components: {
+    modal: vue_strap__WEBPACK_IMPORTED_MODULE_0__.modal
+  },
+  props: {
+    value: {
+      type: Boolean,
+      "default": false
+    },
+    contacto: {
+      type: Object,
+      "default": null
+    }
+  },
+  data: function data() {
+    return {
+      q: '',
+      resultados: [],
+      sugeridos: [],
+      buscando: false,
+      vinculando: false,
+      error: null,
+      _debounce: null
+    };
+  },
+  computed: {
+    show: {
+      get: function get() {
+        return this.value;
+      },
+      set: function set(v) {
+        this.$emit('input', v);
+      }
+    }
+  },
+  watch: {
+    value: function value(open) {
+      var _this = this;
+      if (open) {
+        this.q = '';
+        this.resultados = [];
+        this.sugeridos = [];
+        this.error = null;
+        this.cargarSugeridos();
+        this.$nextTick(function () {
+          if (_this.$refs.buscar) _this.$refs.buscar.focus();
+        });
+      }
+    }
+  },
+  methods: {
+    cargarSugeridos: function cargarSugeridos() {
+      var _this2 = this;
+      if (!this.contacto) return;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].get('whatsapp/conversaciones/' + this.contacto.id + '/candidatos').then(function (resp) {
+        _this2.sugeridos = resp.data || [];
+      })["catch"](function () {
+        _this2.sugeridos = [];
+      });
+    },
+    buscarDebounced: function buscarDebounced() {
+      clearTimeout(this._debounce);
+      this._debounce = setTimeout(this.buscar, 350);
+    },
+    buscar: function buscar() {
+      var _this3 = this;
+      var q = this.q.trim();
+      if (q.length < 2) {
+        this.resultados = [];
+        this.buscando = false;
+        return;
+      }
+      this.buscando = true;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].get('whatsapp/clientes/buscar?q=' + encodeURIComponent(q)).then(function (resp) {
+        _this3.resultados = resp.data || [];
+        _this3.buscando = false;
+      })["catch"](function () {
+        _this3.buscando = false;
+      });
+    },
+    elegir: function elegir(c) {
+      var _this4 = this;
+      if (this.vinculando) return;
+      this.vinculando = true;
+      this.error = null;
+      _api__WEBPACK_IMPORTED_MODULE_1__["default"].request('POST', 'whatsapp/conversaciones/' + this.contacto.id + '/vincular', {
+        cliente_id: c.id
+      }).then(function (resp) {
+        _this4.vinculando = false;
+        _this4.show = false;
+        _this4.$emit('vinculado', resp.data && resp.data.data || null);
+      })["catch"](function (e) {
+        _this4.vinculando = false;
+        _this4.error = e.response && e.response.data && e.response.data.message || 'No se pudo vincular el cliente.';
+      });
     }
   }
 });
@@ -16013,7 +16573,23 @@ var render = function render() {
     staticClass: "fa fa-whatsapp"
   }), _vm._v(" "), _c("span", {
     staticClass: "page"
-  }, [_vm._v("WhatsApp")])])]), _vm._v(" "), _c("li", {
+  }, [_vm._v("WhatsApp")])])]), _vm._v(" "), _c("router-link", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticClass: "pageLink",
+    attrs: {
+      tag: "li",
+      to: "/whatsapp/plantillas"
+    }
+  }, [_c("a", [_c("i", {
+    staticClass: "fa fa-file-text-o"
+  }), _vm._v(" "), _c("span", {
+    staticClass: "page"
+  }, [_vm._v("Plantillas WA")])])]), _vm._v(" "), _c("li", {
     staticClass: "header"
   }, [_vm._v("ADMINISTRACION")]), _vm._v(" "), _c("li", {
     staticClass: "treeview"
@@ -26494,7 +27070,58 @@ var render = function render() {
     staticClass: "callout callout-default"
   }, [_vm._m(0), _vm._v(" "), _c("p", {
     staticClass: "text-muted"
-  }, [_vm._v("\n      Este cliente todavía no tiene un número de WhatsApp vinculado o no registra mensajes.\n      Cuando escriba (o le escriban) desde el número cargado en sus teléfonos, el hilo aparece acá.\n    ")])]) : [_c("div", {
+  }, [_vm._v("\n      Este cliente todavía no tiene un número de WhatsApp vinculado o no registra mensajes.\n      Cuando escriba (o le escriban) desde el número cargado en sus teléfonos, el hilo aparece acá.\n    ")]), _vm._v(" "), _c("p", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticStyle: {
+      "margin-top": "10px"
+    }
+  }, [_c("button", {
+    staticClass: "btn btn-sm btn-success",
+    on: {
+      click: function click($event) {
+        _vm.mostrarTemplate = true;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-commenting-o"
+  }), _vm._v(" Enviar plantilla al cliente\n      ")]), _vm._v(" "), _c("small", {
+    staticClass: "text-muted"
+  }, [_vm._v("Inicia la conversación con una plantilla aprobada usando el teléfono de la ficha.")])]), _vm._v(" "), _c("p", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticStyle: {
+      "margin-top": "6px"
+    }
+  }, [_c("button", {
+    staticClass: "btn btn-sm btn-default",
+    on: {
+      click: function click($event) {
+        return _vm.abrirEvento("bienvenida");
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-handshake-o"
+  }), _vm._v(" Enviar bienvenida\n      ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-sm btn-default",
+    on: {
+      click: function click($event) {
+        return _vm.abrirEvento("aviso_general");
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-bullhorn"
+  }), _vm._v(" Enviar aviso general\n      ")]), _vm._v(" "), _c("small", {
+    staticClass: "text-muted"
+  }, [_vm._v("Usan la plantilla mapeada a cada evento (Plantillas WA).")])])]) : [_c("div", {
     staticClass: "wa-solapa-header"
   }, [_c("strong", [_c("i", {
     staticClass: "fa fa-whatsapp text-green"
@@ -26674,10 +27301,73 @@ var render = function render() {
   }, [_c("i", {
     "class": _vm.enviando ? "fa fa-spinner fa-spin" : "fa fa-paper-plane"
   })])])] : _c("div", {
-    staticClass: "text-muted wa-cerrada"
+    staticClass: "wa-cerrada"
+  }, [_vm._m(1), _vm._v(" "), _c("span", {
+    staticClass: "wa-cerrada-acciones"
+  }, [_c("button", {
+    staticClass: "btn btn-default btn-sm",
+    attrs: {
+      title: "Enviar bienvenida"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.abrirEvento("bienvenida");
+      }
+    }
   }, [_c("i", {
-    staticClass: "fa fa-lock"
-  }), _vm._v("\n        Ventana de 24h cerrada. Para escribir hace falta una plantilla aprobada (próxima etapa).\n      ")])], 2)]], 2);
+    staticClass: "fa fa-handshake-o"
+  }), _vm._v(" Bienvenida\n          ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-default btn-sm",
+    attrs: {
+      title: "Enviar aviso general"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.abrirEvento("aviso_general");
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-bullhorn"
+  }), _vm._v(" Aviso general\n          ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success btn-sm",
+    on: {
+      click: function click($event) {
+        _vm.mostrarTemplate = true;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-commenting-o"
+  }), _vm._v(" Enviar plantilla\n          ")])])])], 2)], _vm._v(" "), _c("enviar-template", {
+    attrs: {
+      contacto: _vm.contacto,
+      "cliente-id": _vm.clienteId
+    },
+    on: {
+      enviado: _vm.onTemplateEnviado
+    },
+    model: {
+      value: _vm.mostrarTemplate,
+      callback: function callback($$v) {
+        _vm.mostrarTemplate = $$v;
+      },
+      expression: "mostrarTemplate"
+    }
+  }), _vm._v(" "), _c("enviar-template", {
+    attrs: {
+      "cliente-id": _vm.clienteId,
+      evento: _vm.eventoActivo
+    },
+    on: {
+      enviado: _vm.onTemplateEnviado
+    },
+    model: {
+      value: _vm.mostrarEvento,
+      callback: function callback($$v) {
+        _vm.mostrarEvento = $$v;
+      },
+      expression: "mostrarEvento"
+    }
+  })], 2);
 };
 var staticRenderFns = [function () {
   var _vm = this,
@@ -26685,6 +27375,14 @@ var staticRenderFns = [function () {
   return _c("h4", [_c("i", {
     staticClass: "fa fa-whatsapp"
   }), _vm._v(" Sin conversación de WhatsApp")]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("span", {
+    staticClass: "text-muted"
+  }, [_c("i", {
+    staticClass: "fa fa-lock"
+  }), _vm._v("\n          Ventana de 24h cerrada. Para escribir se usa una plantilla aprobada.\n        ")]);
 }];
 render._withStripped = true;
 
@@ -32672,48 +33370,89 @@ var render = function render() {
   })], 2)]) : _vm._e(), _vm._v(" "), _c("div", {
     staticClass: "form-group col-sm-3"
   }, [_c("label", {
+    attrs: {
+      "for": "estado_tramite_id"
+    }
+  }, [_vm._v("Estado Trámite")]), _vm._v(" "), _c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.filtros.estado_tramite_id,
+      expression: "filtros.estado_tramite_id"
+    }],
+    staticClass: "form-control",
+    attrs: {
+      name: "estado_tramite_id"
+    },
+    on: {
+      change: function change($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return val;
+        });
+        _vm.$set(_vm.filtros, "estado_tramite_id", $event.target.multiple ? $$selectedVal : $$selectedVal[0]);
+      }
+    }
+  }, [_c("option", {
+    domProps: {
+      value: null
+    }
+  }, [_vm._v("Todos")]), _vm._v(" "), _vm._l(_vm.info.estado_tra, function (option) {
+    return _c("option", {
+      domProps: {
+        value: option.id
+      }
+    }, [_vm._v("\n\t\t\t\t\t\t\t    " + _vm._s(option.nombre) + "\n\t\t\t\t\t\t\t  ")]);
+  })], 2)]), _vm._v(" "), _c("div", {
+    staticClass: "form-group col-sm-3"
+  }, [_c("label", {
+    attrs: {
+      "for": "carpeta_destruida"
+    }
+  }, [_vm._v("Carpeta destruida")]), _vm._v(" "), _c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.filtros.carpeta_destruida,
+      expression: "filtros.carpeta_destruida"
+    }],
+    staticClass: "form-control",
+    attrs: {
+      name: "carpeta_destruida"
+    },
+    on: {
+      change: function change($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return val;
+        });
+        _vm.$set(_vm.filtros, "carpeta_destruida", $event.target.multiple ? $$selectedVal : $$selectedVal[0]);
+      }
+    }
+  }, [_c("option", {
+    attrs: {
+      value: "todos"
+    }
+  }, [_vm._v("Todos")]), _vm._v(" "), _c("option", {
+    attrs: {
+      value: "si"
+    }
+  }, [_vm._v("Sí")]), _vm._v(" "), _c("option", {
+    attrs: {
+      value: "no"
+    }
+  }, [_vm._v("No")])])]), _vm._v(" "), _c("div", {
+    staticClass: "form-group col-sm-3"
+  }, [_c("label", {
     staticClass: "hidden-xs",
     staticStyle: {
       display: "block"
     }
-  }, [_vm._v(" ")]), _vm._v(" "), _c("span", {
-    staticClass: "checkbox",
-    staticStyle: {
-      display: "block",
-      margin: "0 0 10px"
-    }
-  }, [_c("label", [_c("input", {
-    directives: [{
-      name: "model",
-      rawName: "v-model",
-      value: _vm.filtros.solo_no_destruidas,
-      expression: "filtros.solo_no_destruidas"
-    }],
-    attrs: {
-      type: "checkbox"
-    },
-    domProps: {
-      checked: Array.isArray(_vm.filtros.solo_no_destruidas) ? _vm._i(_vm.filtros.solo_no_destruidas, null) > -1 : _vm.filtros.solo_no_destruidas
-    },
-    on: {
-      change: function change($event) {
-        var $$a = _vm.filtros.solo_no_destruidas,
-          $$el = $event.target,
-          $$c = $$el.checked ? true : false;
-        if (Array.isArray($$a)) {
-          var $$v = null,
-            $$i = _vm._i($$a, $$v);
-          if ($$el.checked) {
-            $$i < 0 && _vm.$set(_vm.filtros, "solo_no_destruidas", $$a.concat([$$v]));
-          } else {
-            $$i > -1 && _vm.$set(_vm.filtros, "solo_no_destruidas", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
-          }
-        } else {
-          _vm.$set(_vm.filtros, "solo_no_destruidas", $$c);
-        }
-      }
-    }
-  }), _vm._v(" Sólo archivadas sin destruir")])]), _vm._v(" "), _c("button-type", {
+  }, [_vm._v(" ")]), _vm._v(" "), _c("button-type", {
     attrs: {
       type: "filter",
       disabled: !_vm.canFilter
@@ -32762,7 +33501,7 @@ var render = function render() {
   }, [_vm._v("Cliente "), _c("i", {
     staticClass: "fa",
     "class": _vm.iconoOrden("cliente")
-  })]), _vm._v(" "), _c("th", [_vm._v("Fecha")]), _vm._v(" "), _c("th", [_vm._v("Empresa Ref.")]), _vm._v(" "), _c("th", [_vm._v("Abogados Resp.")]), _vm._v(" "), _c("th", [_vm._v("Tipo Tramite")]), _vm._v(" "), _c("th", {
+  })]), _vm._v(" "), _c("th", [_vm._v("Fecha")]), _vm._v(" "), _c("th", [_vm._v("Empresa Ref.")]), _vm._v(" "), _c("th", [_vm._v("Abogados Resp.")]), _vm._v(" "), _c("th", [_vm._v("Tipo Tramite")]), _vm._v(" "), _c("th", [_vm._v("Estado")]), _vm._v(" "), _c("th", {
     staticClass: "sortable",
     on: {
       click: function click($event) {
@@ -32775,7 +33514,7 @@ var render = function render() {
   })]), _vm._v(" "), _c("th", [_vm._v("Usuario Archivo")]), _vm._v(" "), _c("th", {
     staticClass: "text-center"
   }, [_vm._v("Carpeta destruida")])], 2), _vm._v(" "), _vm._l(_vm.list.data.data, function (item) {
-    return !_vm.list.loading ? _c("tr", [_vm.area.id === 1 ? [_c("td", [_vm._v(_vm._s(item.expediente))])] : _vm._e(), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.nombre_cliente))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.tramite_f_inicio)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.empresas_referencia))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.responsables))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.tipo_tramite))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.fecha_archivo)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.usuario_archivo))]), _vm._v(" "), _c("td", {
+    return !_vm.list.loading ? _c("tr", [_vm.area.id === 1 ? [_c("td", [_vm._v(_vm._s(item.expediente))])] : _vm._e(), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.nombre_cliente))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.tramite_f_inicio)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.empresas_referencia))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.responsables))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.tipo_tramite))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.estado_tramite))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(_vm._f("dateFormat")(item.fecha_archivo)))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(item.usuario_archivo))]), _vm._v(" "), _c("td", {
       staticClass: "text-center"
     }, [item.carpeta_destruida ? _c("i", {
       staticClass: "fa fa-check text-green",
@@ -32805,13 +33544,13 @@ var render = function render() {
     }, [_c("i", {
       staticClass: "fa fa-square-o"
     })])])], 2) : _vm._e();
-  }), _vm._v(" "), !_vm.list.loading && _vm.list.data.length > 0 && _vm.list.data.data.length == 0 ? _c("tr", [_c("td", {
+  }), _vm._v(" "), !_vm.list.loading && _vm.list.data.data && _vm.list.data.data.length == 0 ? _c("tr", [_c("td", {
     attrs: {
-      colspan: "9"
+      colspan: "10"
     }
   }, [_vm._v("No se encontraron resultados")])]) : _vm._e(), _vm._v(" "), _vm.list.loading ? _c("tr", [_c("td", {
     attrs: {
-      colspan: "9"
+      colspan: "10"
     }
   }, [_c("pulse-loader", {
     attrs: {
@@ -32824,7 +33563,7 @@ var render = function render() {
   }, [_c("strong", [_vm._v("Total trámites informados:")]), _vm._v(" " + _vm._s(_vm.list.data.total) + "\n\t\t\t\t\t\t")]) : _vm._e(), _vm._v(" "), _c("td", {
     staticClass: "text-right",
     attrs: {
-      colspan: "7"
+      colspan: "8"
     }
   }, [_vm.list.data.data.length > 0 ? _c("pagination", {
     attrs: {
@@ -35287,7 +36026,13 @@ var render = function render() {
     on: {
       "pagination-change-page": _vm.changePage
     }
-  }) : _vm._e()], 1)])])])]) : _c("div", {
+  }) : _vm._e()], 1)]), _vm._v(" "), !_vm.list.loading && _vm.list.data && _vm.list.data.total_minutos !== undefined ? _c("tr", [_c("td", {
+    attrs: {
+      colspan: "8"
+    }
+  }, [_c("strong", [_vm._v("Total horas:")]), _vm._v(" " + _vm._s(_vm.formatoHoras(_vm.list.data.total_minutos)) + "\r\n\t\t\t\t\t\t\t"), _c("span", {
+    staticClass: "text-muted"
+  }, [_vm._v("(" + _vm._s(_vm.list.data.total_minutos) + " min)")])])]) : _vm._e()])])]) : _c("div", {
     staticClass: "box-body text-center"
   }, [_c("p", [_vm._v('Para comenzar, cargue los parámetros y haga click en "Filtrar"')])])]), _vm._v(" "), _c("modal", {
     staticClass: "themis-modal",
@@ -42852,7 +43597,19 @@ var render = function render() {
         return _vm.setFiltro("clientes");
       }
     }
-  }, [_vm._v("Clientes")])])]), _vm._v(" "), _c("div", {
+  }, [_vm._v("Clientes")]), _vm._v(" "), _c("button", {
+    staticClass: "btn",
+    "class": _vm.filtro === "descartados" ? "btn-success" : "btn-default",
+    attrs: {
+      type: "button",
+      title: "Leads descartados"
+    },
+    on: {
+      click: function click($event) {
+        return _vm.setFiltro("descartados");
+      }
+    }
+  }, [_vm._v("Descartados")])])]), _vm._v(" "), _c("div", {
     staticClass: "box-body no-padding wa-lista"
   }, [_vm.cargando ? _c("pulse-loader", {
     attrs: {
@@ -42911,17 +43668,84 @@ var render = function render() {
   }, [_vm._v("\n              " + _vm._s(_vm.titulo(_vm.activa)) + "\n              "), _c("small", {
     staticClass: "text-muted"
   }, [_vm._v(_vm._s(_vm.activa.telefono))])]), _vm._v(" "), _c("div", {
-    staticClass: "pull-right"
-  }, [_vm.activa.cliente_id ? _c("router-link", {
-    staticClass: "label label-primary",
-    attrs: {
-      to: "/clientes/listado"
-    }
+    staticClass: "pull-right wa-header-acciones"
+  }, [_vm.activa.cliente ? _c("span", [_c("span", {
+    staticClass: "label label-primary"
   }, [_c("i", {
     staticClass: "fa fa-user"
-  }), _vm._v(" Cliente #" + _vm._s(_vm.activa.cliente_id) + "\n              ")]) : _c("span", {
+  }), _vm._v(" " + _vm._s(_vm.activa.cliente.nombre_completo))]), _vm._v(" "), _c("button", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticClass: "btn btn-xs btn-link wa-desvincular",
+    attrs: {
+      disabled: _vm.accionando,
+      title: "Desvincular del cliente"
+    },
+    on: {
+      click: _vm.desvincular
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-unlink"
+  })])]) : _vm.activa.cliente_id ? _c("span", {
+    staticClass: "label label-primary"
+  }, [_c("i", {
+    staticClass: "fa fa-user"
+  }), _vm._v(" Cliente #" + _vm._s(_vm.activa.cliente_id))]) : _c("span", {
     staticClass: "label label-warning"
-  }, [_vm._v("Lead sin vincular")]), _vm._v(" "), _vm.activa.ventana_abierta ? _c("span", {
+  }, [_vm._v("Lead sin vincular")]), _vm._v(" "), !_vm.activa.cliente_id ? _c("span", {
+    directives: [{
+      name: "can",
+      rawName: "v-can",
+      value: "whatsapp:U",
+      expression: "'whatsapp:U'"
+    }],
+    staticClass: "wa-lead-acciones"
+  }, [!_vm.activa.archivada ? [_c("button", {
+    staticClass: "btn btn-xs btn-success",
+    attrs: {
+      disabled: _vm.accionando
+    },
+    on: {
+      click: _vm.abrirVincular
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-link"
+  }), _vm._v(" Vincular\n                  ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-xs btn-default",
+    attrs: {
+      disabled: _vm.accionando
+    },
+    on: {
+      click: _vm.nuevoClienteDesdeLead
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-user-plus"
+  }), _vm._v(" Nuevo cliente\n                  ")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-xs btn-default",
+    attrs: {
+      disabled: _vm.accionando,
+      title: "Descartar lead"
+    },
+    on: {
+      click: _vm.descartar
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-ban"
+  })])] : _c("button", {
+    staticClass: "btn btn-xs btn-warning",
+    attrs: {
+      disabled: _vm.accionando
+    },
+    on: {
+      click: _vm.reactivar
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-undo"
+  }), _vm._v(" Reactivar\n                ")])], 2) : _vm._e(), _vm._v(" "), _vm.activa.ventana_abierta ? _c("span", {
     staticClass: "label label-success",
     attrs: {
       title: "Se puede responder con mensaje libre"
@@ -42931,7 +43755,7 @@ var render = function render() {
     attrs: {
       title: "Fuera de la ventana: requiere plantilla"
     }
-  }, [_vm._v("Ventana cerrada")])], 1)]), _vm._v(" "), _c("div", {
+  }, [_vm._v("Ventana cerrada")])])]), _vm._v(" "), _c("div", {
     ref: "hilo",
     staticClass: "box-body wa-mensajes"
   }, [_vm.cargandoMsgs ? _c("pulse-loader", {
@@ -43106,10 +43930,60 @@ var render = function render() {
   }, [_c("i", {
     "class": _vm.enviando ? "fa fa-spinner fa-spin" : "fa fa-paper-plane"
   })])])] : _c("div", {
-    staticClass: "text-muted wa-cerrada"
+    staticClass: "wa-cerrada"
+  }, [_vm._m(1), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success btn-sm pull-right",
+    on: {
+      click: function click($event) {
+        _vm.mostrarTemplate = true;
+      }
+    }
   }, [_c("i", {
-    staticClass: "fa fa-lock"
-  }), _vm._v("\n              Ventana de 24h cerrada. Para escribir fuera de la ventana hace falta una plantilla aprobada (próxima etapa).\n            ")])], 2)]], 2)])])]);
+    staticClass: "fa fa-commenting-o"
+  }), _vm._v(" Enviar plantilla\n              ")])])], 2)]], 2)])]), _vm._v(" "), _c("vincular-lead", {
+    attrs: {
+      contacto: _vm.activa
+    },
+    on: {
+      vinculado: _vm.onVinculado
+    },
+    model: {
+      value: _vm.mostrarVincular,
+      callback: function callback($$v) {
+        _vm.mostrarVincular = $$v;
+      },
+      expression: "mostrarVincular"
+    }
+  }), _vm._v(" "), _c("alta-rapida", {
+    attrs: {
+      "prefill-telefono": _vm.prefillTelefono
+    },
+    on: {
+      created: _vm.onClienteCreado,
+      open: _vm.abrirFichaCliente
+    },
+    model: {
+      value: _vm.mostrarAlta,
+      callback: function callback($$v) {
+        _vm.mostrarAlta = $$v;
+      },
+      expression: "mostrarAlta"
+    }
+  }), _vm._v(" "), _c("enviar-template", {
+    attrs: {
+      contacto: _vm.activa
+    },
+    on: {
+      enviado: _vm.onTemplateEnviado
+    },
+    model: {
+      value: _vm.mostrarTemplate,
+      callback: function callback($$v) {
+        _vm.mostrarTemplate = $$v;
+      },
+      expression: "mostrarTemplate"
+    }
+  })], 1);
 };
 var staticRenderFns = [function () {
   var _vm = this,
@@ -43119,7 +43993,520 @@ var staticRenderFns = [function () {
   }, [_c("i", {
     staticClass: "fa fa-search"
   })]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("span", {
+    staticClass: "text-muted"
+  }, [_c("i", {
+    staticClass: "fa fa-lock"
+  }), _vm._v("\n                Ventana de 24h cerrada. Para escribir fuera de la ventana se usa una plantilla aprobada.\n              ")]);
 }];
+render._withStripped = true;
+
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948":
+/*!*****************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948 ***!
+  \*****************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("modal", {
+    staticClass: "themis-modal wa-template",
+    attrs: {
+      effect: "fade",
+      backdrop: false
+    },
+    model: {
+      value: _vm.show,
+      callback: function callback($$v) {
+        _vm.show = $$v;
+      },
+      expression: "show"
+    }
+  }, [_c("div", {
+    staticClass: "modal-header",
+    attrs: {
+      slot: "modal-header"
+    },
+    slot: "modal-header"
+  }, [_c("h4", {
+    staticClass: "modal-title"
+  }, [_c("i", {
+    staticClass: "fa fa-commenting-o"
+  }), _vm._v(" " + _vm._s(_vm.tituloModal))])]), _vm._v(" "), _c("div", {
+    staticClass: "modal-body",
+    attrs: {
+      slot: "modal-body"
+    },
+    slot: "modal-body"
+  }, [_vm.destino ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("\n      Para "), _c("strong", [_vm._v(_vm._s(_vm.destino))]), _vm._v(".\n      Las plantillas aprobadas se pueden enviar aunque la ventana de 24h esté cerrada.\n    ")]) : _vm._e(), _vm._v(" "), _vm.cargando ? _c("pulse-loader", {
+    staticClass: "wa-template-loader",
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  }) : _vm.modoEvento && !_vm.seleccionada ? _c("div", {
+    staticClass: "callout callout-warning"
+  }, [_c("p", [_vm._v("No hay una plantilla aprobada asociada a este evento.")]), _vm._v(" "), _c("p", {
+    staticClass: "text-muted",
+    staticStyle: {
+      margin: "0"
+    }
+  }, [_vm._v("Mapeá una en "), _c("strong", [_vm._v("Plantillas WA")]), _vm._v(" (columna Evento).")])]) : !_vm.modoEvento && _vm.templates.length === 0 ? _c("div", {
+    staticClass: "callout callout-warning"
+  }, [_c("p", [_vm._v("No hay plantillas aprobadas disponibles.")]), _vm._v(" "), _c("p", {
+    staticClass: "text-muted",
+    staticStyle: {
+      margin: "0"
+    }
+  }, [_vm._v("Un administrador puede sincronizarlas con "), _c("code", [_vm._v("php artisan whatsapp:sync-templates")]), _vm._v(".")])]) : [!_vm.modoEvento ? _c("div", {
+    staticClass: "form-group"
+  }, [_c("label", [_vm._v("Plantilla")]), _vm._v(" "), _c("select", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.templateId,
+      expression: "templateId"
+    }],
+    staticClass: "form-control",
+    on: {
+      change: [function ($event) {
+        var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+          return o.selected;
+        }).map(function (o) {
+          var val = "_value" in o ? o._value : o.value;
+          return val;
+        });
+        _vm.templateId = $event.target.multiple ? $$selectedVal : $$selectedVal[0];
+      }, _vm.onCambioTemplate]
+    }
+  }, [_c("option", {
+    attrs: {
+      disabled: ""
+    },
+    domProps: {
+      value: null
+    }
+  }, [_vm._v("Elegí una plantilla...")]), _vm._v(" "), _vm._l(_vm.templates, function (t) {
+    return _c("option", {
+      key: t.id,
+      domProps: {
+        value: t.id
+      }
+    }, [_vm._v("\n            " + _vm._s(t.meta_name) + " "), t.categoria ? [_vm._v("(" + _vm._s(t.categoria) + ")")] : _vm._e(), _vm._v(" · " + _vm._s(t.idioma) + "\n          ")], 2);
+  })], 2)]) : _vm.seleccionada ? _c("p", {
+    staticClass: "text-muted wa-template-evento"
+  }, [_vm._v("\n        Plantilla asociada: "), _c("strong", [_vm._v(_vm._s(_vm.seleccionada.meta_name))]), _vm._v(" · " + _vm._s(_vm.seleccionada.idioma) + "\n      ")]) : _vm._e(), _vm._v(" "), _vm.seleccionada ? [_vm.seleccionada.variables.length ? _c("div", {
+    staticClass: "wa-template-vars"
+  }, [_c("label", {
+    staticClass: "ar-section-label"
+  }, [_vm._v("Variables")]), _vm._v(" "), _vm._l(_vm.seleccionada.variables, function (v) {
+    return _c("div", {
+      key: v,
+      staticClass: "form-group"
+    }, [_c("label", {
+      staticClass: "wa-template-varlabel"
+    }, [_vm._v(_vm._s(_vm.rotuloVar(v)))]), _vm._v(" "), _c("input", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: _vm.valores[v],
+        expression: "valores[v]"
+      }],
+      staticClass: "form-control input-sm",
+      attrs: {
+        type: "text",
+        placeholder: "Valor para " + v
+      },
+      domProps: {
+        value: _vm.valores[v]
+      },
+      on: {
+        input: function input($event) {
+          if ($event.target.composing) return;
+          _vm.$set(_vm.valores, v, $event.target.value);
+        }
+      }
+    })]);
+  })], 2) : _vm._e(), _vm._v(" "), _c("label", {
+    staticClass: "ar-section-label"
+  }, [_vm._v("Vista previa")]), _vm._v(" "), _c("div", {
+    staticClass: "wa-template-preview"
+  }, [_vm._v(_vm._s(_vm.preview))])] : _vm._e(), _vm._v(" "), _vm.error ? _c("div", {
+    staticClass: "alert alert-danger wa-template-error"
+  }, [_vm._v(_vm._s(_vm.error))]) : _vm._e()]], 2), _vm._v(" "), _c("div", {
+    staticClass: "modal-footer",
+    attrs: {
+      slot: "modal-footer"
+    },
+    slot: "modal-footer"
+  }, [_c("button", {
+    staticClass: "btn btn-default pull-left",
+    attrs: {
+      type: "button",
+      disabled: _vm.enviando
+    },
+    on: {
+      click: function click($event) {
+        _vm.show = false;
+      }
+    }
+  }, [_vm._v("Cancelar")]), _vm._v(" "), _c("button", {
+    staticClass: "btn btn-success",
+    attrs: {
+      type: "button",
+      disabled: !_vm.puedeEnviar || _vm.enviando
+    },
+    on: {
+      click: _vm.enviar
+    }
+  }, [_c("i", {
+    "class": _vm.enviando ? "fa fa-spinner fa-spin" : "fa fa-paper-plane"
+  }), _vm._v(" Enviar\n    ")])])]);
+};
+var staticRenderFns = [];
+render._withStripped = true;
+
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585":
+/*!*************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585 ***!
+  \*************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "wa-plantillas"
+  }, [_c("div", {
+    staticClass: "box box-success"
+  }, [_c("div", {
+    staticClass: "box-header with-border"
+  }, [_vm._m(0), _vm._v(" "), _c("div", {
+    staticClass: "pull-right"
+  }, [_c("button", {
+    staticClass: "btn btn-sm btn-default",
+    attrs: {
+      disabled: _vm.sincronizando
+    },
+    on: {
+      click: _vm.sincronizar
+    }
+  }, [_c("i", {
+    "class": _vm.sincronizando ? "fa fa-spinner fa-spin" : "fa fa-refresh"
+  }), _vm._v("\n          Sincronizar desde Meta\n        ")])])]), _vm._v(" "), _c("div", {
+    staticClass: "box-body"
+  }, [_vm._m(1), _vm._v(" "), _vm.aviso ? _c("div", {
+    "class": ["alert", _vm.aviso.tipo === "error" ? "alert-danger" : "alert-success"]
+  }, [_vm._v("\n        " + _vm._s(_vm.aviso.texto) + "\n        "), _c("a", {
+    staticClass: "pull-right",
+    attrs: {
+      href: "javascript:void(0)"
+    },
+    on: {
+      click: function click($event) {
+        _vm.aviso = null;
+      }
+    }
+  }, [_c("i", {
+    staticClass: "fa fa-times"
+  })])]) : _vm._e(), _vm._v(" "), _vm.cargando ? _c("pulse-loader", {
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  }) : _vm.templates.length === 0 ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("\n        No hay plantillas. Usá "), _c("strong", [_vm._v("Sincronizar desde Meta")]), _vm._v(" para traerlas (requiere credenciales válidas).\n      ")]) : _c("table", {
+    staticClass: "table table-striped wa-tpl-table"
+  }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Nombre")]), _vm._v(" "), _c("th", [_vm._v("Idioma")]), _vm._v(" "), _c("th", [_vm._v("Categoría")]), _vm._v(" "), _c("th", [_vm._v("Estado")]), _vm._v(" "), _c("th", [_vm._v("Cuerpo")]), _vm._v(" "), _c("th", [_vm._v("Evento")]), _vm._v(" "), _c("th", {
+    staticClass: "text-center"
+  }, [_vm._v("Activa")]), _vm._v(" "), _c("th")])]), _vm._v(" "), _c("tbody", _vm._l(_vm.templates, function (t) {
+    return _c("tr", {
+      key: t.id
+    }, [_c("td", [_c("code", [_vm._v(_vm._s(t.meta_name))])]), _vm._v(" "), _c("td", [_vm._v(_vm._s(t.idioma))]), _vm._v(" "), _c("td", [_vm._v(_vm._s(t.categoria))]), _vm._v(" "), _c("td", [_c("span", {
+      "class": ["label", t.estado === "APPROVED" ? "label-success" : t.estado === "REJECTED" ? "label-danger" : "label-default"]
+    }, [_vm._v("\n                " + _vm._s(t.estado || "—") + "\n              ")])]), _vm._v(" "), _c("td", {
+      staticClass: "wa-tpl-cuerpo"
+    }, [_c("span", {
+      attrs: {
+        title: t.cuerpo
+      }
+    }, [_vm._v(_vm._s(t.cuerpo))]), _vm._v(" "), t.variables.length ? _c("small", {
+      staticClass: "text-muted"
+    }, [_vm._v("· " + _vm._s(t.variables.length) + " var.")]) : _vm._e()]), _vm._v(" "), _c("td", [_c("select", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: t.evento,
+        expression: "t.evento"
+      }],
+      staticClass: "form-control input-sm",
+      on: {
+        change: function change($event) {
+          var $$selectedVal = Array.prototype.filter.call($event.target.options, function (o) {
+            return o.selected;
+          }).map(function (o) {
+            var val = "_value" in o ? o._value : o.value;
+            return val;
+          });
+          _vm.$set(t, "evento", $event.target.multiple ? $$selectedVal : $$selectedVal[0]);
+        }
+      }
+    }, [_c("option", {
+      domProps: {
+        value: null
+      }
+    }, [_vm._v("— Sin evento —")]), _vm._v(" "), _vm._l(_vm.eventos, function (label, key) {
+      return _c("option", {
+        key: key,
+        domProps: {
+          value: key
+        }
+      }, [_vm._v(_vm._s(label))]);
+    })], 2)]), _vm._v(" "), _c("td", {
+      staticClass: "text-center"
+    }, [_c("input", {
+      directives: [{
+        name: "model",
+        rawName: "v-model",
+        value: t.activo,
+        expression: "t.activo"
+      }],
+      attrs: {
+        type: "checkbox"
+      },
+      domProps: {
+        checked: Array.isArray(t.activo) ? _vm._i(t.activo, null) > -1 : t.activo
+      },
+      on: {
+        change: function change($event) {
+          var $$a = t.activo,
+            $$el = $event.target,
+            $$c = $$el.checked ? true : false;
+          if (Array.isArray($$a)) {
+            var $$v = null,
+              $$i = _vm._i($$a, $$v);
+            if ($$el.checked) {
+              $$i < 0 && _vm.$set(t, "activo", $$a.concat([$$v]));
+            } else {
+              $$i > -1 && _vm.$set(t, "activo", $$a.slice(0, $$i).concat($$a.slice($$i + 1)));
+            }
+          } else {
+            _vm.$set(t, "activo", $$c);
+          }
+        }
+      }
+    })]), _vm._v(" "), _c("td", [_c("button", {
+      staticClass: "btn btn-xs btn-success",
+      attrs: {
+        disabled: t._guardando
+      },
+      on: {
+        click: function click($event) {
+          return _vm.guardar(t);
+        }
+      }
+    }, [_c("i", {
+      "class": t._guardando ? "fa fa-spinner fa-spin" : "fa fa-save"
+    })])])]);
+  }), 0)])], 1)])]);
+};
+var staticRenderFns = [function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("h3", {
+    staticClass: "box-title"
+  }, [_c("i", {
+    staticClass: "fa fa-whatsapp text-green"
+  }), _vm._v(" Plantillas de WhatsApp")]);
+}, function () {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("\n        Las plantillas se crean y aprueban en Meta. Acá se sincronizan y se asocian a un "), _c("strong", [_vm._v("evento")]), _vm._v(" de Themis\n        para los avisos. Un evento puede estar mapeado a una sola plantilla.\n      ")]);
+}];
+render._withStripped = true;
+
+
+/***/ }),
+
+/***/ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e":
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* binding */ render),
+/* harmony export */   "staticRenderFns": () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("modal", {
+    staticClass: "themis-modal wa-vincular",
+    attrs: {
+      effect: "fade",
+      backdrop: false
+    },
+    model: {
+      value: _vm.show,
+      callback: function callback($$v) {
+        _vm.show = $$v;
+      },
+      expression: "show"
+    }
+  }, [_c("div", {
+    staticClass: "modal-header",
+    attrs: {
+      slot: "modal-header"
+    },
+    slot: "modal-header"
+  }, [_c("h4", {
+    staticClass: "modal-title"
+  }, [_c("i", {
+    staticClass: "fa fa-link"
+  }), _vm._v(" Vincular a un cliente")])]), _vm._v(" "), _c("div", {
+    staticClass: "modal-body",
+    attrs: {
+      slot: "modal-body"
+    },
+    slot: "modal-body"
+  }, [_vm.contacto ? _c("p", {
+    staticClass: "text-muted"
+  }, [_vm._v("\n      Conversación de "), _c("strong", [_vm._v(_vm._s(_vm.contacto.profile_name || _vm.contacto.telefono || _vm.contacto.wa_id))]), _vm._v(" "), _vm.contacto.telefono ? _c("span", [_vm._v(" (" + _vm._s(_vm.contacto.telefono) + ")")]) : _vm._e(), _vm._v(".\n    ")]) : _vm._e(), _vm._v(" "), _vm.sugeridos.length ? _c("div", {
+    staticClass: "wa-vincular-sug"
+  }, [_c("label", {
+    staticClass: "ar-section-label"
+  }, [_vm._v("Sugeridos por teléfono")]), _vm._v(" "), _c("ul", {
+    staticClass: "wa-cli-list"
+  }, _vm._l(_vm.sugeridos, function (c) {
+    return _c("li", {
+      key: "s" + c.id,
+      on: {
+        click: function click($event) {
+          return _vm.elegir(c);
+        }
+      }
+    }, [_c("div", {
+      staticClass: "wa-cli-nombre"
+    }, [_vm._v(_vm._s(c.nombre_completo))]), _vm._v(" "), _c("div", {
+      staticClass: "wa-cli-meta"
+    }, [c.cuit ? _c("span", [_c("i", {
+      staticClass: "fa fa-id-card-o"
+    }), _vm._v(" " + _vm._s(c.cuit))]) : _vm._e(), _vm._v(" "), c.telefonos ? _c("span", [_c("i", {
+      staticClass: "fa fa-phone"
+    }), _vm._v(" " + _vm._s(c.telefonos))]) : _vm._e()])]);
+  }), 0)]) : _vm._e(), _vm._v(" "), _c("label", {
+    staticClass: "ar-section-label"
+  }, [_vm._v("Buscar cliente")]), _vm._v(" "), _c("div", {
+    staticClass: "input-group input-group-sm"
+  }, [_c("input", {
+    directives: [{
+      name: "model",
+      rawName: "v-model",
+      value: _vm.q,
+      expression: "q"
+    }],
+    ref: "buscar",
+    staticClass: "form-control",
+    attrs: {
+      type: "text",
+      placeholder: "Nombre, CUIT o teléfono..."
+    },
+    domProps: {
+      value: _vm.q
+    },
+    on: {
+      input: [function ($event) {
+        if ($event.target.composing) return;
+        _vm.q = $event.target.value;
+      }, _vm.buscarDebounced]
+    }
+  }), _vm._v(" "), _c("span", {
+    staticClass: "input-group-addon"
+  }, [_c("i", {
+    staticClass: "fa fa-search"
+  })])]), _vm._v(" "), _vm.buscando ? _c("pulse-loader", {
+    staticClass: "wa-vincular-loader",
+    attrs: {
+      loading: true,
+      color: "#00a65a"
+    }
+  }) : _vm.q.length >= 2 && _vm.resultados.length === 0 ? _c("p", {
+    staticClass: "text-muted wa-vincular-vacio"
+  }, [_vm._v("\n      Sin resultados. Podés crear un cliente nuevo desde el lead.\n    ")]) : _c("ul", {
+    staticClass: "wa-cli-list"
+  }, _vm._l(_vm.resultados, function (c) {
+    return _c("li", {
+      key: c.id,
+      on: {
+        click: function click($event) {
+          return _vm.elegir(c);
+        }
+      }
+    }, [_c("div", {
+      staticClass: "wa-cli-nombre"
+    }, [_vm._v(_vm._s(c.nombre_completo))]), _vm._v(" "), _c("div", {
+      staticClass: "wa-cli-meta"
+    }, [c.cuit ? _c("span", [_c("i", {
+      staticClass: "fa fa-id-card-o"
+    }), _vm._v(" " + _vm._s(c.cuit))]) : _vm._e(), _vm._v(" "), c.telefonos ? _c("span", [_c("i", {
+      staticClass: "fa fa-phone"
+    }), _vm._v(" " + _vm._s(c.telefonos))]) : _vm._e()])]);
+  }), 0), _vm._v(" "), _vm.error ? _c("div", {
+    staticClass: "alert alert-danger wa-vincular-error"
+  }, [_vm._v(_vm._s(_vm.error))]) : _vm._e()], 1), _vm._v(" "), _c("div", {
+    staticClass: "modal-footer",
+    attrs: {
+      slot: "modal-footer"
+    },
+    slot: "modal-footer"
+  }, [_c("button", {
+    staticClass: "btn btn-default pull-left",
+    attrs: {
+      type: "button",
+      disabled: _vm.vinculando
+    },
+    on: {
+      click: function click($event) {
+        _vm.show = false;
+      }
+    }
+  }, [_vm._v("Cancelar")]), _vm._v(" "), _vm.vinculando ? _c("span", {
+    staticClass: "text-muted"
+  }, [_c("i", {
+    staticClass: "fa fa-spinner fa-spin"
+  }), _vm._v(" Vinculando...")]) : _vm._e()])]);
+};
+var staticRenderFns = [];
 render._withStripped = true;
 
 
@@ -43307,7 +44694,9 @@ vue__WEBPACK_IMPORTED_MODULE_20__["default"].filter('parte', _filters__WEBPACK_I
 vue__WEBPACK_IMPORTED_MODULE_20__["default"].filter('minutesToHours', _filters__WEBPACK_IMPORTED_MODULE_9__.minutesToHours);
 vue__WEBPACK_IMPORTED_MODULE_20__["default"].directive('can', function (el, binding) {
   var _perms = _store_index__WEBPACK_IMPORTED_MODULE_5__["default"].getters.hasAnyPerm(binding.value);
-  el.style.display = !_perms ? 'none' : 'inline-block';
+  // Solo togglea visibilidad (como v-show): sin permiso oculta; con permiso restaura
+  // el display natural del elemento (no fuerza inline-block, que apilaba mal los <li>).
+  el.style.display = _perms ? '' : 'none';
 });
 vue__WEBPACK_IMPORTED_MODULE_20__["default"].directive('focus', function (el) {
   el.focus();
@@ -44330,47 +45719,48 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _components_views_Usuarios_Crud_vue__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./components/views/Usuarios/Crud.vue */ "./resources/assets/js/components/views/Usuarios/Crud.vue");
 /* harmony import */ var _components_views_Clientes_Listado_vue__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./components/views/Clientes/Listado.vue */ "./resources/assets/js/components/views/Clientes/Listado.vue");
 /* harmony import */ var _components_views_Whatsapp_Bandeja_vue__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./components/views/Whatsapp/Bandeja.vue */ "./resources/assets/js/components/views/Whatsapp/Bandeja.vue");
-/* harmony import */ var _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/views/Paises/Crud.vue */ "./resources/assets/js/components/views/Paises/Crud.vue");
-/* harmony import */ var _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./components/views/Provincias/Crud.vue */ "./resources/assets/js/components/views/Provincias/Crud.vue");
-/* harmony import */ var _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./components/views/Areas/Crud.vue */ "./resources/assets/js/components/views/Areas/Crud.vue");
-/* harmony import */ var _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./components/views/Avisos/Listado.vue */ "./resources/assets/js/components/views/Avisos/Listado.vue");
-/* harmony import */ var _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./components/views/Avisos/Vencimientos.vue */ "./resources/assets/js/components/views/Avisos/Vencimientos.vue");
-/* harmony import */ var _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./components/views/TipoDocumentos/Crud.vue */ "./resources/assets/js/components/views/TipoDocumentos/Crud.vue");
-/* harmony import */ var _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogadoCrud.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogadoCrud.vue");
-/* harmony import */ var _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./components/views/TipoAportes/Crud.vue */ "./resources/assets/js/components/views/TipoAportes/Crud.vue");
-/* harmony import */ var _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./components/views/CatalogoOpciones/Crud.vue */ "./resources/assets/js/components/views/CatalogoOpciones/Crud.vue");
-/* harmony import */ var _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./components/views/TipoTramites/Crud.vue */ "./resources/assets/js/components/views/TipoTramites/Crud.vue");
-/* harmony import */ var _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./components/views/TipoClientes/Crud.vue */ "./resources/assets/js/components/views/TipoClientes/Crud.vue");
-/* harmony import */ var _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./components/views/EstadoRequerimientos/Crud.vue */ "./resources/assets/js/components/views/EstadoRequerimientos/Crud.vue");
-/* harmony import */ var _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ./components/views/EstadoAnses/Crud.vue */ "./resources/assets/js/components/views/EstadoAnses/Crud.vue");
-/* harmony import */ var _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./components/views/EstadoTramites/Crud.vue */ "./resources/assets/js/components/views/EstadoTramites/Crud.vue");
-/* harmony import */ var _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./components/views/TipoSociedades/Crud.vue */ "./resources/assets/js/components/views/TipoSociedades/Crud.vue");
-/* harmony import */ var _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ./components/views/CondIva/Crud.vue */ "./resources/assets/js/components/views/CondIva/Crud.vue");
-/* harmony import */ var _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ./components/views/Colegas/Crud.vue */ "./resources/assets/js/components/views/Colegas/Crud.vue");
-/* harmony import */ var _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ./components/views/EmpresasReferencia/Crud.vue */ "./resources/assets/js/components/views/EmpresasReferencia/Crud.vue");
-/* harmony import */ var _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./components/views/ReparticionOrigen/Crud.vue */ "./resources/assets/js/components/views/ReparticionOrigen/Crud.vue");
-/* harmony import */ var _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./components/views/Juzgados/Crud.vue */ "./resources/assets/js/components/views/Juzgados/Crud.vue");
-/* harmony import */ var _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__(/*! ./components/views/EstadoExpedientes/Crud.vue */ "./resources/assets/js/components/views/EstadoExpedientes/Crud.vue");
-/* harmony import */ var _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__(/*! ./components/views/DocRequerida/Crud.vue */ "./resources/assets/js/components/views/DocRequerida/Crud.vue");
-/* harmony import */ var _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__(/*! ./components/views/Time/CrudGestion.vue */ "./resources/assets/js/components/views/Time/CrudGestion.vue");
-/* harmony import */ var _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__(/*! ./components/views/Time/CrudReferencias.vue */ "./resources/assets/js/components/views/Time/CrudReferencias.vue");
-/* harmony import */ var _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__(/*! ./components/views/Time/CrudHoras.vue */ "./resources/assets/js/components/views/Time/CrudHoras.vue");
-/* harmony import */ var _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__(/*! ./components/views/Time/impresiones/ClienteAbogado.vue */ "./resources/assets/js/components/views/Time/impresiones/ClienteAbogado.vue");
-/* harmony import */ var _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoCliente.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoCliente.vue");
-/* harmony import */ var _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoResumen.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoResumen.vue");
-/* harmony import */ var _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__(/*! ./components/views/Time/impresiones/Liquidacion.vue */ "./resources/assets/js/components/views/Time/impresiones/Liquidacion.vue");
-/* harmony import */ var _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__(/*! ./components/views/Time/impresiones/Analisis.vue */ "./resources/assets/js/components/views/Time/impresiones/Analisis.vue");
-/* harmony import */ var _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_44__ = __webpack_require__(/*! ./components/views/Time/parametros/ParametrosCliente.vue */ "./resources/assets/js/components/views/Time/parametros/ParametrosCliente.vue");
-/* harmony import */ var _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_45__ = __webpack_require__(/*! ./components/views/Time/parametros/TiposCambio.vue */ "./resources/assets/js/components/views/Time/parametros/TiposCambio.vue");
-/* harmony import */ var _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_46__ = __webpack_require__(/*! ./components/views/Time/parametros/Retenciones.vue */ "./resources/assets/js/components/views/Time/parametros/Retenciones.vue");
-/* harmony import */ var _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_47__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogados.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogados.vue");
-/* harmony import */ var _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_48__ = __webpack_require__(/*! ./components/views/Informes/ReqEmp/Listado.vue */ "./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue");
-/* harmony import */ var _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_49__ = __webpack_require__(/*! ./components/views/Informes/ExpJud/Listado.vue */ "./resources/assets/js/components/views/Informes/ExpJud/Listado.vue");
-/* harmony import */ var _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__ = __webpack_require__(/*! ./components/views/Informes/Beneficios/Listado.vue */ "./resources/assets/js/components/views/Informes/Beneficios/Listado.vue");
-/* harmony import */ var _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_51__ = __webpack_require__(/*! ./components/views/Informes/Tramites/Listado.vue */ "./resources/assets/js/components/views/Informes/Tramites/Listado.vue");
-/* harmony import */ var _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_52__ = __webpack_require__(/*! ./components/views/Informes/TramitesHistoricos/Listado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue");
-/* harmony import */ var _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_53__ = __webpack_require__(/*! ./components/views/Informes/Pensiones/Listado.vue */ "./resources/assets/js/components/views/Informes/Pensiones/Listado.vue");
-/* harmony import */ var _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_54__ = __webpack_require__(/*! ./components/views/Informes/Ucadep/Listado.vue */ "./resources/assets/js/components/views/Informes/Ucadep/Listado.vue");
+/* harmony import */ var _components_views_Whatsapp_Plantillas_vue__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/views/Whatsapp/Plantillas.vue */ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue");
+/* harmony import */ var _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./components/views/Paises/Crud.vue */ "./resources/assets/js/components/views/Paises/Crud.vue");
+/* harmony import */ var _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./components/views/Provincias/Crud.vue */ "./resources/assets/js/components/views/Provincias/Crud.vue");
+/* harmony import */ var _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./components/views/Areas/Crud.vue */ "./resources/assets/js/components/views/Areas/Crud.vue");
+/* harmony import */ var _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./components/views/Avisos/Listado.vue */ "./resources/assets/js/components/views/Avisos/Listado.vue");
+/* harmony import */ var _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./components/views/Avisos/Vencimientos.vue */ "./resources/assets/js/components/views/Avisos/Vencimientos.vue");
+/* harmony import */ var _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./components/views/TipoDocumentos/Crud.vue */ "./resources/assets/js/components/views/TipoDocumentos/Crud.vue");
+/* harmony import */ var _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogadoCrud.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogadoCrud.vue");
+/* harmony import */ var _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./components/views/TipoAportes/Crud.vue */ "./resources/assets/js/components/views/TipoAportes/Crud.vue");
+/* harmony import */ var _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./components/views/CatalogoOpciones/Crud.vue */ "./resources/assets/js/components/views/CatalogoOpciones/Crud.vue");
+/* harmony import */ var _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./components/views/TipoTramites/Crud.vue */ "./resources/assets/js/components/views/TipoTramites/Crud.vue");
+/* harmony import */ var _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./components/views/TipoClientes/Crud.vue */ "./resources/assets/js/components/views/TipoClientes/Crud.vue");
+/* harmony import */ var _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ./components/views/EstadoRequerimientos/Crud.vue */ "./resources/assets/js/components/views/EstadoRequerimientos/Crud.vue");
+/* harmony import */ var _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./components/views/EstadoAnses/Crud.vue */ "./resources/assets/js/components/views/EstadoAnses/Crud.vue");
+/* harmony import */ var _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./components/views/EstadoTramites/Crud.vue */ "./resources/assets/js/components/views/EstadoTramites/Crud.vue");
+/* harmony import */ var _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ./components/views/TipoSociedades/Crud.vue */ "./resources/assets/js/components/views/TipoSociedades/Crud.vue");
+/* harmony import */ var _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ./components/views/CondIva/Crud.vue */ "./resources/assets/js/components/views/CondIva/Crud.vue");
+/* harmony import */ var _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ./components/views/Colegas/Crud.vue */ "./resources/assets/js/components/views/Colegas/Crud.vue");
+/* harmony import */ var _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./components/views/EmpresasReferencia/Crud.vue */ "./resources/assets/js/components/views/EmpresasReferencia/Crud.vue");
+/* harmony import */ var _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./components/views/ReparticionOrigen/Crud.vue */ "./resources/assets/js/components/views/ReparticionOrigen/Crud.vue");
+/* harmony import */ var _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__(/*! ./components/views/Juzgados/Crud.vue */ "./resources/assets/js/components/views/Juzgados/Crud.vue");
+/* harmony import */ var _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_35__ = __webpack_require__(/*! ./components/views/EstadoExpedientes/Crud.vue */ "./resources/assets/js/components/views/EstadoExpedientes/Crud.vue");
+/* harmony import */ var _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_36__ = __webpack_require__(/*! ./components/views/DocRequerida/Crud.vue */ "./resources/assets/js/components/views/DocRequerida/Crud.vue");
+/* harmony import */ var _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_37__ = __webpack_require__(/*! ./components/views/Time/CrudGestion.vue */ "./resources/assets/js/components/views/Time/CrudGestion.vue");
+/* harmony import */ var _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_38__ = __webpack_require__(/*! ./components/views/Time/CrudReferencias.vue */ "./resources/assets/js/components/views/Time/CrudReferencias.vue");
+/* harmony import */ var _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_39__ = __webpack_require__(/*! ./components/views/Time/CrudHoras.vue */ "./resources/assets/js/components/views/Time/CrudHoras.vue");
+/* harmony import */ var _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_40__ = __webpack_require__(/*! ./components/views/Time/impresiones/ClienteAbogado.vue */ "./resources/assets/js/components/views/Time/impresiones/ClienteAbogado.vue");
+/* harmony import */ var _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_41__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoCliente.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoCliente.vue");
+/* harmony import */ var _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_42__ = __webpack_require__(/*! ./components/views/Time/impresiones/AbogadoResumen.vue */ "./resources/assets/js/components/views/Time/impresiones/AbogadoResumen.vue");
+/* harmony import */ var _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_43__ = __webpack_require__(/*! ./components/views/Time/impresiones/Liquidacion.vue */ "./resources/assets/js/components/views/Time/impresiones/Liquidacion.vue");
+/* harmony import */ var _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_44__ = __webpack_require__(/*! ./components/views/Time/impresiones/Analisis.vue */ "./resources/assets/js/components/views/Time/impresiones/Analisis.vue");
+/* harmony import */ var _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_45__ = __webpack_require__(/*! ./components/views/Time/parametros/ParametrosCliente.vue */ "./resources/assets/js/components/views/Time/parametros/ParametrosCliente.vue");
+/* harmony import */ var _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_46__ = __webpack_require__(/*! ./components/views/Time/parametros/TiposCambio.vue */ "./resources/assets/js/components/views/Time/parametros/TiposCambio.vue");
+/* harmony import */ var _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_47__ = __webpack_require__(/*! ./components/views/Time/parametros/Retenciones.vue */ "./resources/assets/js/components/views/Time/parametros/Retenciones.vue");
+/* harmony import */ var _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_48__ = __webpack_require__(/*! ./components/views/Time/parametros/CategoriasAbogados.vue */ "./resources/assets/js/components/views/Time/parametros/CategoriasAbogados.vue");
+/* harmony import */ var _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_49__ = __webpack_require__(/*! ./components/views/Informes/ReqEmp/Listado.vue */ "./resources/assets/js/components/views/Informes/ReqEmp/Listado.vue");
+/* harmony import */ var _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_50__ = __webpack_require__(/*! ./components/views/Informes/ExpJud/Listado.vue */ "./resources/assets/js/components/views/Informes/ExpJud/Listado.vue");
+/* harmony import */ var _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_51__ = __webpack_require__(/*! ./components/views/Informes/Beneficios/Listado.vue */ "./resources/assets/js/components/views/Informes/Beneficios/Listado.vue");
+/* harmony import */ var _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_52__ = __webpack_require__(/*! ./components/views/Informes/Tramites/Listado.vue */ "./resources/assets/js/components/views/Informes/Tramites/Listado.vue");
+/* harmony import */ var _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_53__ = __webpack_require__(/*! ./components/views/Informes/TramitesHistoricos/Listado.vue */ "./resources/assets/js/components/views/Informes/TramitesHistoricos/Listado.vue");
+/* harmony import */ var _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_54__ = __webpack_require__(/*! ./components/views/Informes/Pensiones/Listado.vue */ "./resources/assets/js/components/views/Informes/Pensiones/Listado.vue");
+/* harmony import */ var _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_55__ = __webpack_require__(/*! ./components/views/Informes/Ucadep/Listado.vue */ "./resources/assets/js/components/views/Informes/Ucadep/Listado.vue");
 
 
 
@@ -44382,6 +45772,7 @@ vue__WEBPACK_IMPORTED_MODULE_1__["default"].use(vue_router__WEBPACK_IMPORTED_MOD
 
 
 // Import Views - Dash
+
 
 
 
@@ -44447,7 +45838,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: 'avisos',
       alias: 'avisos.listado',
-      component: _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_17__["default"],
+      component: _components_views_Avisos_Listado_vue__WEBPACK_IMPORTED_MODULE_18__["default"],
       name: 'Avisos pendientes',
       meta: {
         requiresAuth: true,
@@ -44456,7 +45847,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: 'vencimientos',
       alias: 'avisos.vencimientos',
-      component: _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_18__["default"],
+      component: _components_views_Avisos_Vencimientos_vue__WEBPACK_IMPORTED_MODULE_19__["default"],
       name: 'Vencimientos',
       meta: {
         requiresAuth: true,
@@ -44479,6 +45870,15 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
       meta: {
         requiresAuth: true,
         description: 'Bandeja de conversaciones'
+      }
+    }, {
+      path: '/whatsapp/plantillas',
+      alias: 'whatsapp.plantillas',
+      component: _components_views_Whatsapp_Plantillas_vue__WEBPACK_IMPORTED_MODULE_14__["default"],
+      name: 'WhatsAppPlantillas',
+      meta: {
+        requiresAuth: true,
+        description: 'Plantillas de WhatsApp'
       }
     }, {
       path: 'acciones',
@@ -44510,7 +45910,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-documentos',
       alias: 'sistema.tipo-documentos',
-      component: _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_19__["default"],
+      component: _components_views_TipoDocumentos_Crud_vue__WEBPACK_IMPORTED_MODULE_20__["default"],
       name: 'tipos de documentos',
       meta: {
         requiresAuth: true,
@@ -44519,7 +45919,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/categorias-abogados',
       alias: 'sistema.categorias-abogados',
-      component: _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_20__["default"],
+      component: _components_views_Time_parametros_CategoriasAbogadoCrud_vue__WEBPACK_IMPORTED_MODULE_21__["default"],
       name: 'Time: ABM de categorías de abogados',
       meta: {
         requiresAuth: true,
@@ -44528,7 +45928,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/paises',
       alias: 'sistema.paises',
-      component: _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_14__["default"],
+      component: _components_views_Paises_Crud_vue__WEBPACK_IMPORTED_MODULE_15__["default"],
       name: 'paises',
       meta: {
         requiresAuth: true,
@@ -44537,7 +45937,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/provincias',
       alias: 'sistema.provincias',
-      component: _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_15__["default"],
+      component: _components_views_Provincias_Crud_vue__WEBPACK_IMPORTED_MODULE_16__["default"],
       name: 'provincias',
       meta: {
         requiresAuth: true,
@@ -44546,7 +45946,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/areas',
       alias: 'sistema.areas',
-      component: _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_16__["default"],
+      component: _components_views_Areas_Crud_vue__WEBPACK_IMPORTED_MODULE_17__["default"],
       name: 'areas',
       meta: {
         requiresAuth: true,
@@ -44555,7 +45955,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-aportes',
       alias: 'sistema.tipo-aportes',
-      component: _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_21__["default"],
+      component: _components_views_TipoAportes_Crud_vue__WEBPACK_IMPORTED_MODULE_22__["default"],
       name: 'tipos de aportes',
       meta: {
         requiresAuth: true,
@@ -44564,7 +45964,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/opciones-alta',
       alias: 'sistema.opciones-alta',
-      component: _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_22__["default"],
+      component: _components_views_CatalogoOpciones_Crud_vue__WEBPACK_IMPORTED_MODULE_23__["default"],
       name: 'opciones de alta rápida',
       meta: {
         requiresAuth: true,
@@ -44573,7 +45973,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-tramites',
       alias: 'sistema.tipo-tramites',
-      component: _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_23__["default"],
+      component: _components_views_TipoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_24__["default"],
       name: 'tipos de trámites',
       meta: {
         requiresAuth: true,
@@ -44582,7 +45982,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-clientes',
       alias: 'sistema.tipo-clientes',
-      component: _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_24__["default"],
+      component: _components_views_TipoClientes_Crud_vue__WEBPACK_IMPORTED_MODULE_25__["default"],
       name: 'tipos de clientes',
       meta: {
         requiresAuth: true,
@@ -44591,7 +45991,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-requerimientos',
       alias: 'sistema.estado-requerimientos',
-      component: _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_25__["default"],
+      component: _components_views_EstadoRequerimientos_Crud_vue__WEBPACK_IMPORTED_MODULE_26__["default"],
       name: 'Estados de Req.',
       meta: {
         requiresAuth: true,
@@ -44600,7 +46000,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-tramites',
       alias: 'sistema.estado-tramites',
-      component: _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_27__["default"],
+      component: _components_views_EstadoTramites_Crud_vue__WEBPACK_IMPORTED_MODULE_28__["default"],
       name: 'Estados de trámites',
       meta: {
         requiresAuth: true,
@@ -44609,7 +46009,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estado-anses',
       alias: 'sistema.estado-anses',
-      component: _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_26__["default"],
+      component: _components_views_EstadoAnses_Crud_vue__WEBPACK_IMPORTED_MODULE_27__["default"],
       name: 'Estados de ANSES',
       meta: {
         requiresAuth: true,
@@ -44618,7 +46018,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/tipo-sociedades',
       alias: 'sistema.tipo-sociedades',
-      component: _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_28__["default"],
+      component: _components_views_TipoSociedades_Crud_vue__WEBPACK_IMPORTED_MODULE_29__["default"],
       name: 'Tipos de sociedades',
       meta: {
         requiresAuth: true,
@@ -44627,7 +46027,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/cond-iva',
       alias: 'sistema.cond-iva',
-      component: _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_29__["default"],
+      component: _components_views_CondIva_Crud_vue__WEBPACK_IMPORTED_MODULE_30__["default"],
       name: 'Condiciones de IVA',
       meta: {
         requiresAuth: true,
@@ -44636,7 +46036,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/colegas',
       alias: 'sistema.colegas',
-      component: _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_30__["default"],
+      component: _components_views_Colegas_Crud_vue__WEBPACK_IMPORTED_MODULE_31__["default"],
       name: 'Colegas',
       meta: {
         requiresAuth: true,
@@ -44645,7 +46045,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/empresas-referencia',
       alias: 'sistema.empresas-referencia',
-      component: _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_31__["default"],
+      component: _components_views_EmpresasReferencia_Crud_vue__WEBPACK_IMPORTED_MODULE_32__["default"],
       name: 'Empresas de referencia',
       meta: {
         requiresAuth: true,
@@ -44654,7 +46054,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/reparticion-origen',
       alias: 'sistema.reparticion-origen',
-      component: _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_32__["default"],
+      component: _components_views_ReparticionOrigen_Crud_vue__WEBPACK_IMPORTED_MODULE_33__["default"],
       name: 'Reparticiones de origen',
       meta: {
         requiresAuth: true,
@@ -44663,7 +46063,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/juzgados',
       alias: 'sistema.juzgados',
-      component: _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_33__["default"],
+      component: _components_views_Juzgados_Crud_vue__WEBPACK_IMPORTED_MODULE_34__["default"],
       name: 'Juzgados',
       meta: {
         requiresAuth: true,
@@ -44672,7 +46072,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/estados-expediente',
       alias: 'sistema.estados-expediente',
-      component: _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_34__["default"],
+      component: _components_views_EstadoExpedientes_Crud_vue__WEBPACK_IMPORTED_MODULE_35__["default"],
       name: 'Estados de expediente',
       meta: {
         requiresAuth: true,
@@ -44681,7 +46081,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/sistema/documentacion-requerida',
       alias: 'sistema.documentacion-requerida',
-      component: _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_35__["default"],
+      component: _components_views_DocRequerida_Crud_vue__WEBPACK_IMPORTED_MODULE_36__["default"],
       name: 'Documentación requerida',
       meta: {
         requiresAuth: true,
@@ -44690,7 +46090,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/requerimientos/:area',
       alias: 'informes.requerimientos-empresas',
-      component: _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_48__["default"],
+      component: _components_views_Informes_ReqEmp_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
       name: 'Requerimientos',
       meta: {
         requiresAuth: true,
@@ -44699,7 +46099,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/exp-jud/:area',
       alias: 'informes.expedientes-judiciales',
-      component: _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_49__["default"],
+      component: _components_views_Informes_ExpJud_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
       name: 'Expedientes Judiciales',
       meta: {
         requiresAuth: true,
@@ -44708,7 +46108,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/beneficios/:area',
       alias: 'informes.beneficios',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
       name: 'Beneficios',
       meta: {
         requiresAuth: true,
@@ -44717,7 +46117,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/seclo/:area',
       alias: 'informes.seclo',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
       name: 'Seclo',
       meta: {
         requiresAuth: true,
@@ -44726,7 +46126,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/mediacion/:area',
       alias: 'informes.mediacion',
-      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_50__["default"],
+      component: _components_views_Informes_Beneficios_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
       name: 'Mediacion',
       meta: {
         requiresAuth: true,
@@ -44735,7 +46135,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/tramites/:area',
       alias: 'informes.tramites',
-      component: _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_51__["default"],
+      component: _components_views_Informes_Tramites_Listado_vue__WEBPACK_IMPORTED_MODULE_52__["default"],
       name: 'Trámites',
       meta: {
         requiresAuth: true,
@@ -44744,7 +46144,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/pensiones/:area',
       alias: 'informes.pensiones',
-      component: _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_53__["default"],
+      component: _components_views_Informes_Pensiones_Listado_vue__WEBPACK_IMPORTED_MODULE_54__["default"],
       name: 'Pensiones',
       meta: {
         requiresAuth: true,
@@ -44753,7 +46153,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/tramites-historicos/:area',
       alias: 'informes.tramites-historicos',
-      component: _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_52__["default"],
+      component: _components_views_Informes_TramitesHistoricos_Listado_vue__WEBPACK_IMPORTED_MODULE_53__["default"],
       name: 'Trámites Históricos',
       meta: {
         requiresAuth: true,
@@ -44762,7 +46162,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/informes/ucadep',
       alias: 'informes.ucadep',
-      component: _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_54__["default"],
+      component: _components_views_Informes_Ucadep_Listado_vue__WEBPACK_IMPORTED_MODULE_55__["default"],
       name: 'Seguimiento UCADEP',
       meta: {
         requiresAuth: true,
@@ -44771,7 +46171,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/gestion',
       alias: 'time.gestion',
-      component: _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_36__["default"],
+      component: _components_views_Time_CrudGestion_vue__WEBPACK_IMPORTED_MODULE_37__["default"],
       name: 'Time: Gestión',
       meta: {
         requiresAuth: true,
@@ -44780,7 +46180,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/referencias',
       alias: 'time.referencias',
-      component: _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_37__["default"],
+      component: _components_views_Time_CrudReferencias_vue__WEBPACK_IMPORTED_MODULE_38__["default"],
       name: 'Time: Referencias',
       meta: {
         requiresAuth: true,
@@ -44789,7 +46189,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/horas',
       alias: 'time.horas',
-      component: _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_38__["default"],
+      component: _components_views_Time_CrudHoras_vue__WEBPACK_IMPORTED_MODULE_39__["default"],
       name: 'Time: Horas',
       meta: {
         requiresAuth: true,
@@ -44798,7 +46198,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/analisis',
       alias: 'time.impresiones.analisis',
-      component: _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_43__["default"],
+      component: _components_views_Time_impresiones_Analisis_vue__WEBPACK_IMPORTED_MODULE_44__["default"],
       name: 'Time: Análisis de horas',
       meta: {
         requiresAuth: true,
@@ -44807,7 +46207,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/cliente-abogado',
       alias: 'time.impresiones.cliente-abogado',
-      component: _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_39__["default"],
+      component: _components_views_Time_impresiones_ClienteAbogado_vue__WEBPACK_IMPORTED_MODULE_40__["default"],
       name: 'Time: Impresiones por Cliente / Abogado',
       meta: {
         requiresAuth: true,
@@ -44816,7 +46216,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/abogado-cliente',
       alias: 'time.impresiones.abogado-cliente',
-      component: _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_40__["default"],
+      component: _components_views_Time_impresiones_AbogadoCliente_vue__WEBPACK_IMPORTED_MODULE_41__["default"],
       name: 'Time: Impresiones por Abogado / Cliente',
       meta: {
         requiresAuth: true,
@@ -44825,7 +46225,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/abogado-resumen',
       alias: 'time.impresiones.abogado-resumen',
-      component: _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_41__["default"],
+      component: _components_views_Time_impresiones_AbogadoResumen_vue__WEBPACK_IMPORTED_MODULE_42__["default"],
       name: 'Time: Impresiones por Abogado (Resumen)',
       meta: {
         requiresAuth: true,
@@ -44834,7 +46234,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/impresiones/liquidacion',
       alias: 'time.impresiones.liquidacion',
-      component: _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_42__["default"],
+      component: _components_views_Time_impresiones_Liquidacion_vue__WEBPACK_IMPORTED_MODULE_43__["default"],
       name: 'Time: Liquidación Cliente / Abogado',
       meta: {
         requiresAuth: true,
@@ -44843,7 +46243,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/cliente',
       alias: 'time.parametros.cliente',
-      component: _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_44__["default"],
+      component: _components_views_Time_parametros_ParametrosCliente_vue__WEBPACK_IMPORTED_MODULE_45__["default"],
       name: 'Time: Parámetros por Cliente',
       meta: {
         requiresAuth: true,
@@ -44852,7 +46252,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/tipo-cambio',
       alias: 'time.parametros.tipo-cambio',
-      component: _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_45__["default"],
+      component: _components_views_Time_parametros_TiposCambio_vue__WEBPACK_IMPORTED_MODULE_46__["default"],
       name: 'Time: Tipo de Cambio',
       meta: {
         requiresAuth: true,
@@ -44861,7 +46261,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/retenciones',
       alias: 'time.parametros.retenciones',
-      component: _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_46__["default"],
+      component: _components_views_Time_parametros_Retenciones_vue__WEBPACK_IMPORTED_MODULE_47__["default"],
       name: 'Time: Retenciones',
       meta: {
         requiresAuth: true,
@@ -44870,7 +46270,7 @@ var router = new vue_router__WEBPACK_IMPORTED_MODULE_2__["default"]({
     }, {
       path: '/time/parametros/categorias-abogados',
       alias: 'time.parametros.categorias-abogados',
-      component: _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_47__["default"],
+      component: _components_views_Time_parametros_CategoriasAbogados_vue__WEBPACK_IMPORTED_MODULE_48__["default"],
       name: 'Time: Categorías de Abogados',
       meta: {
         requiresAuth: true,
@@ -62968,7 +64368,7 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-solapa-header { padding: 6px 0 10px; border-bottom: 1px solid #eee; margin-bottom: 8px;\n}\n.wa-solapa-hilo { height: 360px; overflow-y: auto; background: #e5ddd5; padding: 10px; border-radius: 4px;\n}\n.wa-solapa .wa-msg { display: flex; margin: 6px 0;\n}\n.wa-solapa .wa-msg.entrante { justify-content: flex-start;\n}\n.wa-solapa .wa-msg.saliente { justify-content: flex-end;\n}\n.wa-solapa .wa-burbuja { max-width: 75%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-solapa .wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-solapa .wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-solapa .wa-caption { display: block; margin-top: 4px;\n}\n.wa-solapa .wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-solapa .wa-media-img { max-width: 220px; max-height: 220px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-solapa .wa-media-audio { max-width: 220px; display: block;\n}\n.wa-solapa .wa-media-video { max-width: 240px; max-height: 240px; border-radius: 6px; display: block;\n}\n.wa-solapa .wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-solapa .wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-solapa-compositor { margin-top: 10px;\n}\n.wa-solapa-compositor .wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-solapa-compositor .wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-solapa-compositor .wa-textarea { resize: none; flex: 1;\n}\n.wa-solapa-compositor .wa-send { margin-left: 6px;\n}\n.wa-solapa-compositor .wa-cerrada { font-size: 12px; padding: 4px 0;\n}\n.wa-solapa-compositor .wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-solapa-compositor .wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-solapa-compositor .wa-adjunto-x { color: #c00;\n}\n.wa-solapa-compositor .wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-solapa-compositor .wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-solapa-header { padding: 6px 0 10px; border-bottom: 1px solid #eee; margin-bottom: 8px;\n}\n.wa-solapa-hilo { height: 360px; overflow-y: auto; background: #e5ddd5; padding: 10px; border-radius: 4px;\n}\n.wa-solapa .wa-msg { display: flex; margin: 6px 0;\n}\n.wa-solapa .wa-msg.entrante { justify-content: flex-start;\n}\n.wa-solapa .wa-msg.saliente { justify-content: flex-end;\n}\n.wa-solapa .wa-burbuja { max-width: 75%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-solapa .wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-solapa .wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-solapa .wa-caption { display: block; margin-top: 4px;\n}\n.wa-solapa .wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-solapa .wa-media-img { max-width: 220px; max-height: 220px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-solapa .wa-media-audio { max-width: 220px; display: block;\n}\n.wa-solapa .wa-media-video { max-width: 240px; max-height: 240px; border-radius: 6px; display: block;\n}\n.wa-solapa .wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-solapa .wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-solapa-compositor { margin-top: 10px;\n}\n.wa-solapa-compositor .wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-solapa-compositor .wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-solapa-compositor .wa-textarea { resize: none; flex: 1;\n}\n.wa-solapa-compositor .wa-send { margin-left: 6px;\n}\n.wa-solapa-compositor .wa-cerrada { font-size: 12px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;\n}\n.wa-solapa-compositor .wa-cerrada .btn { flex-shrink: 0;\n}\n.wa-solapa-compositor .wa-cerrada-acciones { display: flex; gap: 6px; flex-shrink: 0;\n}\n.wa-solapa-compositor .wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-solapa-compositor .wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-solapa-compositor .wa-adjunto-x { color: #c00;\n}\n.wa-solapa-compositor .wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-solapa-compositor .wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -63640,7 +65040,79 @@ __webpack_require__.r(__webpack_exports__);
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-bandeja .wa-box { min-height: calc(100vh - 180px);\n}\n.wa-bandeja .wa-lista { height: calc(100vh - 260px); overflow-y: auto;\n}\n.wa-bandeja .wa-filtros { margin-top: 8px; width: 100%; display: flex;\n}\n.wa-bandeja .wa-filtros .btn { flex: 1;\n}\n.wa-conv-list { list-style: none; margin: 0; padding: 0;\n}\n.wa-conv { display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid #f4f4f4; cursor: pointer;\n}\n.wa-conv:hover { background: #f9f9f9;\n}\n.wa-conv.activa { background: #e8f5e9;\n}\n.wa-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a65a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; flex-shrink: 0;\n}\n.wa-conv-info { flex: 1; min-width: 0; position: relative;\n}\n.wa-conv-top { display: flex; justify-content: space-between;\n}\n.wa-nombre { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-time { color: #999; font-size: 11px; flex-shrink: 0; margin-left: 6px;\n}\n.wa-conv-bottom { display: flex; justify-content: space-between; align-items: center;\n}\n.wa-preview { color: #777; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-lead { position: absolute; top: -2px; right: 0; font-size: 9px;\n}\n.wa-col-chat .wa-box { display: flex; flex-direction: column;\n}\n.wa-vacio { margin: auto; padding: 60px 0;\n}\n.wa-vacio .fa { color: #c8e6c9;\n}\n.wa-mensajes { flex: 1; height: calc(100vh - 360px); overflow-y: auto; background: #e5ddd5;\n}\n.wa-msg { display: flex; margin: 6px 0;\n}\n.wa-msg.entrante { justify-content: flex-start;\n}\n.wa-msg.saliente { justify-content: flex-end;\n}\n.wa-burbuja { max-width: 70%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-caption { display: block; margin-top: 4px;\n}\n.wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-media-img { max-width: 240px; max-height: 240px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-media-audio { max-width: 240px; display: block;\n}\n.wa-media-video { max-width: 260px; max-height: 260px; border-radius: 6px; display: block;\n}\n.wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-compositor { background: #f7f7f7;\n}\n.wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-textarea { resize: none; flex: 1;\n}\n.wa-send { margin-left: 6px;\n}\n.wa-cerrada { font-size: 12px; padding: 4px 0;\n}\n.wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-adjunto-x { color: #c00;\n}\n.wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-bandeja .wa-box { min-height: calc(100vh - 180px);\n}\n.wa-bandeja .wa-lista { height: calc(100vh - 260px); overflow-y: auto;\n}\n.wa-bandeja .wa-filtros { margin-top: 8px; width: 100%; display: flex;\n}\n.wa-bandeja .wa-filtros .btn { flex: 1;\n}\n.wa-conv-list { list-style: none; margin: 0; padding: 0;\n}\n.wa-conv { display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid #f4f4f4; cursor: pointer;\n}\n.wa-conv:hover { background: #f9f9f9;\n}\n.wa-conv.activa { background: #e8f5e9;\n}\n.wa-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a65a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; flex-shrink: 0;\n}\n.wa-conv-info { flex: 1; min-width: 0; position: relative;\n}\n.wa-conv-top { display: flex; justify-content: space-between;\n}\n.wa-nombre { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-time { color: #999; font-size: 11px; flex-shrink: 0; margin-left: 6px;\n}\n.wa-conv-bottom { display: flex; justify-content: space-between; align-items: center;\n}\n.wa-preview { color: #777; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-lead { position: absolute; top: -2px; right: 0; font-size: 9px;\n}\n.wa-col-chat .wa-box { display: flex; flex-direction: column;\n}\n.wa-vacio { margin: auto; padding: 60px 0;\n}\n.wa-vacio .fa { color: #c8e6c9;\n}\n.wa-mensajes { flex: 1; height: calc(100vh - 360px); overflow-y: auto; background: #e5ddd5;\n}\n.wa-msg { display: flex; margin: 6px 0;\n}\n.wa-msg.entrante { justify-content: flex-start;\n}\n.wa-msg.saliente { justify-content: flex-end;\n}\n.wa-burbuja { max-width: 70%; padding: 7px 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.1); position: relative;\n}\n.wa-msg.saliente .wa-burbuja { background: #dcf8c6;\n}\n.wa-texto { white-space: pre-wrap; word-break: break-word;\n}\n.wa-caption { display: block; margin-top: 4px;\n}\n.wa-msg-meta { display: block; text-align: right; font-size: 10px; color: #888; margin-top: 2px;\n}\n.wa-media-img { max-width: 240px; max-height: 240px; border-radius: 6px; cursor: pointer; display: block;\n}\n.wa-media-audio { max-width: 240px; display: block;\n}\n.wa-media-video { max-width: 260px; max-height: 260px; border-radius: 6px; display: block;\n}\n.wa-media-doc { display: inline-block; padding: 4px 2px; font-weight: 600;\n}\n.wa-doc-accion { margin-top: 5px; font-size: 11px;\n}\n.wa-compositor { background: #f7f7f7;\n}\n.wa-input-row { display: flex; align-items: flex-end;\n}\n.wa-attach { margin-right: 6px; margin-bottom: 0; cursor: pointer;\n}\n.wa-textarea { resize: none; flex: 1;\n}\n.wa-send { margin-left: 6px;\n}\n.wa-cerrada { font-size: 12px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;\n}\n.wa-cerrada .btn { flex-shrink: 0;\n}\n.wa-adjunto-chip { display: flex; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; margin-bottom: 6px; font-size: 12px;\n}\n.wa-adjunto-nombre { flex: 1; margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n}\n.wa-adjunto-x { color: #c00;\n}\n.wa-header-acciones .label { vertical-align: middle;\n}\n.wa-header-acciones .btn-xs { margin-left: 4px; vertical-align: middle;\n}\n.wa-header-acciones .wa-lead-acciones { margin-left: 6px;\n}\n.wa-header-acciones .wa-desvincular { padding: 0 4px; color: #999;\n}\n.wa-header-acciones .wa-desvincular:hover { color: #c00;\n}\n.wa-error { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 12px; display: flex; align-items: center;\n}\n.wa-error .wa-error-x { color: #a94442; margin-left: auto;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css":
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-template .ar-section-label { display: block; margin: 14px 0 6px; font-weight: 600;\n}\n.wa-template-loader { text-align: center; padding: 16px;\n}\n.wa-template-varlabel { font-weight: 600; font-family: monospace; color: #00733e;\n}\n.wa-template-preview { background: #dcf8c6; border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; border: 1px solid #c5ebb0;\n}\n.wa-template-evento { margin-bottom: 4px;\n}\n.wa-template-error { margin-top: 12px;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css":
+/*!***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css ***!
+  \***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-plantillas .wa-tpl-table td { vertical-align: middle;\n}\n.wa-plantillas .wa-tpl-cuerpo { max-width: 320px;\n}\n.wa-plantillas .wa-tpl-cuerpo span { display: inline-block; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom;\n}\n.wa-plantillas select.input-sm { min-width: 180px;\n}\n", ""]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ }),
+
+/***/ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css":
+/*!*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css ***!
+  \*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js */ "./node_modules/laravel-mix/node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0__);
+// Imports
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_laravel_mix_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_0___default()(function(i){return i[1]});
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, "\n.wa-vincular .ar-section-label { display: block; margin: 14px 0 6px; font-weight: 600;\n}\n.wa-cli-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 220px; overflow-y: auto; border: 1px solid #f0f0f0; border-radius: 4px;\n}\n.wa-cli-list li { padding: 8px 10px; border-bottom: 1px solid #f4f4f4; cursor: pointer;\n}\n.wa-cli-list li:last-child { border-bottom: 0;\n}\n.wa-cli-list li:hover { background: #e8f5e9;\n}\n.wa-cli-nombre { font-weight: 600;\n}\n.wa-cli-meta { font-size: 12px; color: #777;\n}\n.wa-cli-meta span { margin-right: 12px;\n}\n.wa-vincular-loader { text-align: center; padding: 10px;\n}\n.wa-vincular-vacio { padding: 10px;\n}\n.wa-vincular-error { margin-top: 12px;\n}\n.wa-vincular-sug { background: #f9fff9; border: 1px solid #e0f0e0; border-radius: 4px; padding: 8px 10px; margin-bottom: 10px;\n}\n.wa-vincular-sug .ar-section-label { margin-top: 0;\n}\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -134346,6 +135818,96 @@ var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js
 
 /***/ }),
 
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css":
+/*!*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css ***!
+  \*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_style_index_0_id_866cc948_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_style_index_0_id_866cc948_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_style_index_0_id_866cc948_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css":
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_style_index_0_id_335c0585_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_style_index_0_id_335c0585_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_style_index_0_id_335c0585_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
+/***/ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css":
+/*!*****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css ***!
+  \*****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! !../../../../../../node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js */ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js");
+/* harmony import */ var _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_style_index_0_id_24d08b3e_lang_css__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! !!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css */ "./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css");
+
+            
+
+var options = {};
+
+options.insert = "head";
+options.singleton = false;
+
+var update = _node_modules_style_loader_dist_runtime_injectStylesIntoStyleTag_js__WEBPACK_IMPORTED_MODULE_0___default()(_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_style_index_0_id_24d08b3e_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"], options);
+
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_style_index_0_id_24d08b3e_lang_css__WEBPACK_IMPORTED_MODULE_1__["default"].locals || {});
+
+/***/ }),
+
 /***/ "./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js":
 /*!****************************************************************************!*\
   !*** ./node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js ***!
@@ -152237,6 +153799,129 @@ component.options.__file = "resources/assets/js/components/views/Whatsapp/Bandej
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue":
+/*!**************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue ***!
+  \**************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./EnviarTemplate.vue?vue&type=template&id=866cc948 */ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948");
+/* harmony import */ var _EnviarTemplate_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./EnviarTemplate.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js");
+/* harmony import */ var _EnviarTemplate_vue_vue_type_style_index_0_id_866cc948_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css */ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _EnviarTemplate_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__.render,
+  _EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  null,
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue":
+/*!**********************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Plantillas.vue ***!
+  \**********************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./Plantillas.vue?vue&type=template&id=335c0585 */ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585");
+/* harmony import */ var _Plantillas_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./Plantillas.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js");
+/* harmony import */ var _Plantillas_vue_vue_type_style_index_0_id_335c0585_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css */ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _Plantillas_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__.render,
+  _Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  null,
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Whatsapp/Plantillas.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue":
+/*!************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/VincularLead.vue ***!
+  \************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./VincularLead.vue?vue&type=template&id=24d08b3e */ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e");
+/* harmony import */ var _VincularLead_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./VincularLead.vue?vue&type=script&lang=js */ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js");
+/* harmony import */ var _VincularLead_vue_vue_type_style_index_0_id_24d08b3e_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css */ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _VincularLead_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__.render,
+  _VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  null,
+  null
+  
+)
+
+/* hot reload */
+if (false) { var api; }
+component.options.__file = "resources/assets/js/components/views/Whatsapp/VincularLead.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/404.vue?vue&type=script&lang=js":
 /*!************************************************************************!*\
   !*** ./resources/assets/js/components/404.vue?vue&type=script&lang=js ***!
@@ -153786,6 +155471,54 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=script&lang=js");
  /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js":
+/*!**************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js ***!
+  \**************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./EnviarTemplate.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js":
+/*!**********************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js ***!
+  \**********************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Plantillas.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js":
+/*!************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js ***!
+  \************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./VincularLead.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
 
 /***/ }),
 
@@ -155404,6 +157137,57 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ }),
 
+/***/ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948":
+/*!********************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948 ***!
+  \********************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_template_id_866cc948__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./EnviarTemplate.vue?vue&type=template&id=866cc948 */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=template&id=866cc948");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585":
+/*!****************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585 ***!
+  \****************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_template_id_335c0585__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Plantillas.vue?vue&type=template&id=335c0585 */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=template&id=335c0585");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e":
+/*!******************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e ***!
+  \******************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "render": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   "staticRenderFns": () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_clonedRuleSet_5_use_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_template_id_24d08b3e__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./VincularLead.vue?vue&type=template&id=24d08b3e */ "./node_modules/babel-loader/lib/index.js??clonedRuleSet-5.use[0]!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=template&id=24d08b3e");
+
+
+/***/ }),
+
 /***/ "./resources/assets/js/components/TopMenu.vue?vue&type=style&index=0&id=628d6a6d&lang=scss":
 /*!*************************************************************************************************!*\
   !*** ./resources/assets/js/components/TopMenu.vue?vue&type=style&index=0&id=628d6a6d&lang=scss ***!
@@ -156102,6 +157886,45 @@ __webpack_require__.r(__webpack_exports__);
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Bandeja_vue_vue_type_style_index_0_id_deadcd3c_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Bandeja.vue?vue&type=style&index=0&id=deadcd3c&lang=css");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css":
+/*!**********************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css ***!
+  \**********************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_EnviarTemplate_vue_vue_type_style_index_0_id_866cc948_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/EnviarTemplate.vue?vue&type=style&index=0&id=866cc948&lang=css");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css":
+/*!******************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css ***!
+  \******************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_Plantillas_vue_vue_type_style_index_0_id_335c0585_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/Plantillas.vue?vue&type=style&index=0&id=335c0585&lang=css");
+
+
+/***/ }),
+
+/***/ "./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css":
+/*!********************************************************************************************************************!*\
+  !*** ./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css ***!
+  \********************************************************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_style_loader_dist_cjs_js_node_modules_laravel_mix_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_postcss_loader_dist_cjs_js_clonedRuleSet_9_use_2_node_modules_vue_loader_lib_index_js_vue_loader_options_VincularLead_vue_vue_type_style_index_0_id_24d08b3e_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../../../../../node_modules/style-loader/dist/cjs.js!../../../../../../node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!../../../../../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../../../../../node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!../../../../../../node_modules/vue-loader/lib/index.js??vue-loader-options!./VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css */ "./node_modules/style-loader/dist/cjs.js!./node_modules/laravel-mix/node_modules/css-loader/dist/cjs.js??clonedRuleSet-9.use[1]!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/dist/cjs.js??clonedRuleSet-9.use[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./resources/assets/js/components/views/Whatsapp/VincularLead.vue?vue&type=style&index=0&id=24d08b3e&lang=css");
 
 
 /***/ }),

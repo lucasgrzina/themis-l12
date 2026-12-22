@@ -48,7 +48,13 @@ cleanup() {
   echo
   echo "Deteniendo procesos..."
   for pid in "${PIDS[@]:-}"; do
-    [ -n "$pid" ] && kill "$pid" 2>/dev/null
+    [ -z "$pid" ] && continue
+    # En Git Bash, kill sobre el PID de msys puede dejar huerfano al .exe nativo:
+    # se mata tambien por su PID de Windows.
+    if [ -r "/proc/$pid/winpid" ]; then
+      taskkill //F //T //PID "$(cat "/proc/$pid/winpid")" >/dev/null 2>&1
+    fi
+    kill "$pid" 2>/dev/null
   done
   exit 0
 }
@@ -58,19 +64,40 @@ trap cleanup INT TERM
 CF_LOG="$LOGDIR/cloudflared.log"
 : > "$CF_LOG"
 echo "[1/4] Iniciando túnel cloudflared..."
-"$CF" tunnel --url "http://localhost:$PORT" --http-host-header "$VHOST" > "$CF_LOG" 2>&1 &
-PIDS+=("$!")
 
+# trycloudflare limita la creacion de quick tunnels (HTTP 429). Se reintenta con espera.
 URL=""
-for i in $(seq 1 30); do
-  URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" | head -1)"
+for intento in 1 2 3 4 5; do
+  : > "$CF_LOG"
+  "$CF" tunnel --url "http://localhost:$PORT" --http-host-header "$VHOST" > "$CF_LOG" 2>&1 &
+  CF_PID="$!"
+
+  for i in $(seq 1 30); do
+    URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" | head -1)"
+    [ -n "$URL" ] && break
+    # Si cloudflared ya murio o informo un error de provisioning, no tiene sentido seguir esperando.
+    grep -q 'provisioning failed' "$CF_LOG" && break
+    kill -0 "$CF_PID" 2>/dev/null || break
+    sleep 1
+  done
   [ -n "$URL" ] && break
-  sleep 1
+
+  if grep -q 'status 429' "$CF_LOG"; then
+    ESPERA=$((intento * 30))
+    echo "      trycloudflare limitó la creación de túneles (429). Reintento $intento/5 en ${ESPERA}s..."
+    [ -r "/proc/$CF_PID/winpid" ] && taskkill //F //T //PID "$(cat "/proc/$CF_PID/winpid")" >/dev/null 2>&1
+    kill "$CF_PID" 2>/dev/null
+    sleep "$ESPERA"
+  else
+    break
+  fi
 done
 if [ -z "$URL" ]; then
   echo "ERROR: el túnel no devolvió una URL. Revisá $CF_LOG" >&2
+  PIDS+=("$CF_PID")
   cleanup
 fi
+PIDS+=("$CF_PID")
 echo "      URL del túnel: $URL"
 
 # --- 2) Registrar el webhook en Meta -----------------------------------------

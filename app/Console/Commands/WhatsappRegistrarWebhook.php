@@ -53,10 +53,11 @@ class WhatsappRegistrarWebhook extends Command
             $espera    = (int) $this->option('verify-wait');
             $ok        = false;
             $ultimo    = '';
+            $pin       = [];
 
             for ($i = 1; $i <= $intentos; $i++) {
                 try {
-                    $v = Http::timeout(20)->get($callback, [
+                    $v = Http::timeout(20)->withOptions($pin)->get($callback, [
                         'hub.mode'         => 'subscribe',
                         'hub.verify_token' => $cfg['verify_token'],
                         'hub.challenge'    => $challenge,
@@ -68,6 +69,14 @@ class WhatsappRegistrarWebhook extends Command
                     $ultimo = "HTTP {$v->status()}";
                 } catch (\Exception $e) {
                     $ultimo = $e->getMessage();
+                    // El resolver local (Windows/router) cachea el NXDOMAIN de un tunel recien creado
+                    // durante minutos. Si no resuelve, se resuelve por DoH y se fija la IP en curl.
+                    if (empty($pin) && stripos($ultimo, 'resolve host') !== false) {
+                        $pin = $this->resolverPorDoh($callback);
+                        if ($pin) {
+                            $this->line('  DNS local sin resolver; usando DNS-over-HTTPS para verificar.');
+                        }
+                    }
                 }
                 if ($i < $intentos) {
                     $this->line("  esperando que el túnel esté accesible... (intento {$i}/{$intentos})");
@@ -75,11 +84,15 @@ class WhatsappRegistrarWebhook extends Command
                 }
             }
 
-            if (!$ok) {
+            if (!$ok && stripos($ultimo, 'resolve host') !== false) {
+                // Solo falla el DNS local: Meta resuelve por su cuenta y verifica el callback al suscribir.
+                $this->warn("No se pudo verificar localmente por DNS ({$intentos} intentos); sigo y que Meta verifique el callback.");
+            } elseif (!$ok) {
                 $this->error("Verificación fallida tras {$intentos} intentos ({$ultimo}). ¿El túnel apunta a Themis y el verify_token coincide?");
                 return self::FAILURE;
+            } else {
+                $this->info('✓ Verificación OK (el túnel llega a Themis).');
             }
-            $this->info('✓ Verificación OK (el túnel llega a Themis).');
         }
 
         // 2) Suscripcion a nivel app (callback + fields).
@@ -108,5 +121,39 @@ class WhatsappRegistrarWebhook extends Command
         $this->newLine();
         $this->info('Webhook registrado. Los mensajes entrantes ya deberían llegar a la bandeja.');
         return self::SUCCESS;
+    }
+
+    /**
+     * Resuelve el host del callback por DNS-over-HTTPS (Cloudflare) y devuelve las opciones de curl
+     * que fijan esa IP (CURLOPT_RESOLVE). Devuelve [] si no se pudo resolver.
+     */
+    private function resolverPorDoh(string $callback): array
+    {
+        $host = parse_url($callback, PHP_URL_HOST);
+        if (!$host) {
+            return [];
+        }
+        $puerto = parse_url($callback, PHP_URL_PORT) ?: (parse_url($callback, PHP_URL_SCHEME) === 'http' ? 80 : 443);
+
+        try {
+            $r = Http::timeout(10)->acceptJson()
+                ->withHeaders(['Accept' => 'application/dns-json'])
+                ->get('https://cloudflare-dns.com/dns-query', ['name' => $host, 'type' => 'A']);
+            foreach ((array) $r->json('Answer', []) as $ans) {
+                if (($ans['type'] ?? null) === 1 && !empty($ans['data'])) {
+                    return ['curl' => [CURLOPT_RESOLVE => ["{$host}:{$puerto}:{$ans['data']}"]]];
+                }
+            }
+        } catch (\Exception $e) {
+            // sin DoH: se prueba el fallback de abajo
+        }
+
+        // Los quick tunnels (*.trycloudflare.com) salen siempre por el edge anycast de Cloudflare y el
+        // ruteo es por SNI/Host, asi que cualquier IP del edge sirve para verificar sin depender del DNS
+        // (los resolvers cachean el NXDOMAIN de un nombre recien creado).
+        if (str_ends_with($host, '.trycloudflare.com')) {
+            return ['curl' => [CURLOPT_RESOLVE => ["{$host}:{$puerto}:104.16.230.132"]]];
+        }
+        return [];
     }
 }
