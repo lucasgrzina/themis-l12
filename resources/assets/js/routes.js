@@ -17,6 +17,8 @@ import AccionesControladasView from './components/views/AccionesControladas/List
 import VistaRoles from './components/views/Roles/Crud.vue'
 import VistaUsuarios from './components/views/Usuarios/Crud.vue'
 import VistaClientes from './components/views/Clientes/Listado.vue'
+import VistaWhatsapp from './components/views/Whatsapp/Bandeja.vue'
+import VistaWhatsappPlantillas from './components/views/Whatsapp/Plantillas.vue'
 import VistaPaises from './components/views/Paises/Crud.vue'
 import VistaProvincias from './components/views/Provincias/Crud.vue'
 import VistaAreas from './components/views/Areas/Crud.vue'
@@ -95,6 +97,18 @@ const router = new VueRouter({
               component: VistaClientes,
               name: 'clientes',
               meta: { requiresAuth: true,description: ''}
+            }, {
+              path: '/whatsapp',
+              alias: 'whatsapp',
+              component: VistaWhatsapp,
+              name: 'WhatsApp',
+              meta: { requiresAuth: true,description: 'Bandeja de conversaciones'}
+            }, {
+              path: '/whatsapp/plantillas',
+              alias: 'whatsapp.plantillas',
+              component: VistaWhatsappPlantillas,
+              name: 'WhatsAppPlantillas',
+              meta: { requiresAuth: true,description: 'Plantillas de WhatsApp'}
             }, {
               path: 'acciones',
               alias: 'acciones.listado',

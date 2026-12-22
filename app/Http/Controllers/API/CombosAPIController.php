@@ -306,6 +306,17 @@ class CombosAPIController extends AppBaseController
         return $this->sendResponse($data, 'La operacion finalizo con exito');
     }    
 
+    /** Estados de trámite del área para el informe de históricos: incluye los no vigentes, porque los trámites archivados pueden tenerlos. */
+    public function infTramitesHistoricos($areaId, EstadoTramiteRepository $estadoTraRepo)
+    {
+        $data = [
+            'estado_tra' => $estadoTraRepo->scopeQuery(function($query) use($areaId){
+                return $query->whereAreaId($areaId)->orderBy('nombre','asc');
+            })->all(['id','nombre']),
+        ];
+        return $this->sendResponse($data, 'La operacion finalizo con exito');
+    }
+
     public function infReqEmpresas($areaId,Request $request, AreaRepository $areasRepo,TipoTramiteRepository $tipoTramitesRepo, EstadoRequerimientoRepository $estadoReqRepo, EmpresaReferenciaRepository $empRefRepo, UsersRepository $userRepo,ColegaRepository $colegasRepo)
     {
         $responsables = [];

@@ -36,7 +36,11 @@
 		    <solapa-documentos v-if="selectedItem.id" :actionPerm="'documentos'" :baseUri="uri" :clienteId="selectedItem.id" :cliente="selectedItem" @clientes:back="back"  :active="tabActive == 4"></solapa-documentos>
 		  </tab>
 
-		</tabs>   
+		  <tab header="WhatsApp" :disabled="disabled">
+		    <solapa-whatsapp v-if="selectedItem.id" :clienteId="selectedItem.id" :active="tabActive == 5"></solapa-whatsapp>
+		  </tab>
+
+		</tabs>
     </div>	
 </template>
 <script>
@@ -50,6 +54,7 @@ import SolapaObservaciones from './SolapaObservaciones'
 import SolapaAvisos from './SolapaAvisos'
 import SolapaRequerimientos from './SolapaRequerimientos'
 import SolapaTramites from './SolapaTramites'
+import SolapaWhatsapp from './SolapaWhatsapp'
 
 
 export default {
@@ -64,7 +69,8 @@ export default {
     SolapaObservaciones,
     SolapaAvisos,
     SolapaRequerimientos,
-    SolapaTramites
+    SolapaTramites,
+    SolapaWhatsapp
   },
   props: {
 	 selectedItem: {

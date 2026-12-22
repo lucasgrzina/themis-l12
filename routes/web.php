@@ -48,6 +48,10 @@ Route::group(['prefix' => 'imprimir'],function(){
 	});
 });
 Route::get('download/doc-cliente/{id}','DownloadController@docCliente')->name('download.doc_cliente');
+
+// Proxy de media de WhatsApp: se sirve por URL firmada (sin JWT, para <img>/<audio>/<a>).
+Route::get('whatsapp/media/{mensaje}','WhatsappMediaController@show')
+    ->middleware('signed:relative')->name('whatsapp.media');
 Route::any('{all}', function () {
     return view('app');
 })->where(['all' => '.*']);

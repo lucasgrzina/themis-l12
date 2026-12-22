@@ -59,7 +59,13 @@ $host = (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : '');
                 'siteName'  => config('app.name'),
                 'apiDomain' => config('app.url').'/api',
                 'altaRapidaHabilitada' => (bool) config('themis.alta_rapida.habilitada'),
-                'webDomain' => str_replace('127.0.0.1:8000','themis.local',route('imprimir.index'))
+                'webDomain' => str_replace('127.0.0.1:8000','themis.local',route('imprimir.index')),
+                'reverb' => [
+                    'key'    => config('broadcasting.connections.reverb.key'),
+                    'host'   => config('broadcasting.connections.reverb.options.host'),
+                    'port'   => config('broadcasting.connections.reverb.options.port'),
+                    'scheme' => config('broadcasting.connections.reverb.options.scheme'),
+                ],
             ]) !!}
         </script>
     </head>

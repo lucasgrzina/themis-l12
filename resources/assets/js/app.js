@@ -48,7 +48,9 @@ Vue.filter('minutesToHours', minutesToHours)
 
 Vue.directive('can', function (el, binding) {
   var _perms = store.getters.hasAnyPerm(binding.value);
-  el.style.display = (!_perms ? 'none' : 'inline-block');  
+  // Solo togglea visibilidad (como v-show): sin permiso oculta; con permiso restaura
+  // el display natural del elemento (no fuerza inline-block, que apilaba mal los <li>).
+  el.style.display = (_perms ? '' : 'none');
 });
 
 Vue.directive('focus', function (el) {

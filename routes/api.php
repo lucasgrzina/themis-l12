@@ -5,6 +5,10 @@ Route::post('authenticate', 'AuthenticateController@authenticate');
 Route::post('authenticate/refresh', 'AuthenticateController@refresh');
 Route::post('forgot-password', 'ForgotPasswordAPIController@forgot');
 
+// Webhook de WhatsApp Cloud API (sin jwt.auth: Meta no envia token).
+Route::get('webhooks/whatsapp', 'WebhookWhatsappController@verify');
+Route::post('webhooks/whatsapp', 'WebhookWhatsappController@handle');
+
 Route::get('general-data','GeneralDataAPIController@index');
 Route::post('general-datas',function() {
     return response()->json([]);
@@ -13,6 +17,14 @@ Route::post('general-datas',function() {
 
 Route::group(['middleware' => ['jwt.auth']], function()
 {
+    // Autorizacion de canales privados de broadcasting (Reverb). Se registra ACA, en el mismo
+    // pipeline que el resto de la API (api + jwt.auth, SIN CSRF y con respuestas JSON), porque el
+    // endpoint que arma withBroadcasting queda sujeto a CSRF/sesion web y devuelve 419/HTML al SPA.
+    // Al registrarse antes que withBroadcasting, esta ruta gana el match de api/broadcasting/auth.
+    Route::post('broadcasting/auth', function (\Illuminate\Http\Request $request) {
+        return \Illuminate\Support\Facades\Broadcast::auth($request);
+    });
+
     Route::group(['prefix' => 'combos'],function() {
         Route::get('usuarios','CombosAPIController@usuarios');
         Route::get('roles','CombosAPIController@roles');
@@ -39,6 +51,7 @@ Route::group(['middleware' => ['jwt.auth']], function()
             Route::get('beneficios/{areaId}','CombosAPIController@infBeneficios');
             Route::get('tramites/{areaId}','CombosAPIController@infBeneficios');
             Route::get('requerimientos-empresas/{areaId}','CombosAPIController@infReqEmpresas');
+            Route::get('tramites-historicos/{areaId}','CombosAPIController@infTramitesHistoricos');
         });
         Route::group(['prefix' => 'time'],function() {
             Route::get('abogados','CombosAPIController@timeAbogados');
@@ -56,6 +69,39 @@ Route::group(['middleware' => ['jwt.auth']], function()
     Route::put('avisos-clientes/descartar/{id}', 'AvisoClienteAPIController@descartar');
     Route::put('avisos-clientes/posponer/{id}', 'AvisoClienteAPIController@posponer');
     //Route::resource('avisos-clientes', 'AvisoClienteAPIController');
+
+    // WhatsApp: bandeja (recepcionistas) + solapa del cliente. Lectura (Fase 1).
+    Route::get('whatsapp/no-leidos', 'WhatsappAPIController@noLeidos');
+    Route::get('whatsapp/conversaciones', 'WhatsappAPIController@conversaciones');
+    Route::get('whatsapp/conversaciones/{id}/mensajes', 'WhatsappAPIController@mensajes');
+    Route::put('whatsapp/conversaciones/{id}/leido', 'WhatsappAPIController@marcarLeido');
+    Route::get('whatsapp/cliente/{clienteId}', 'WhatsappAPIController@porCliente');
+    // Fase 3: busqueda de clientes y candidatos para vincular leads (lectura).
+    Route::get('whatsapp/clientes/buscar', 'WhatsappAPIController@buscarClientes');
+    Route::get('whatsapp/conversaciones/{id}/candidatos', 'WhatsappAPIController@candidatos');
+    // Fase 4: plantillas aprobadas (lectura).
+    Route::get('whatsapp/templates', 'WhatsappAPIController@templates');
+
+    // WhatsApp: envio (ventana 24h) + guardar adjunto en Docs (Fase 2) + gestion de leads (Fase 3).
+    // Requiere permiso de escritura.
+    Route::group(['middleware' => 'can:whatsapp:U'], function () {
+        Route::post('whatsapp/conversaciones/{id}/enviar', 'WhatsappAPIController@enviar');
+        Route::post('whatsapp/conversaciones/{id}/enviar-media', 'WhatsappAPIController@enviarMedia');
+        Route::post('whatsapp/conversaciones/{id}/enviar-template', 'WhatsappAPIController@enviarTemplate');
+        Route::post('whatsapp/mensajes/{id}/guardar-doc', 'WhatsappAPIController@guardarEnDocs');
+        // Fase 4B: administracion de plantillas (mapeo evento) + motor de avisos.
+        Route::get('whatsapp/templates/admin', 'WhatsappAPIController@templatesAdmin');
+        Route::put('whatsapp/templates/{id}', 'WhatsappAPIController@actualizarTemplate');
+        Route::post('whatsapp/templates/sync', 'WhatsappAPIController@sincronizarTemplates');
+        Route::get('whatsapp/eventos', 'WhatsappAPIController@eventos');
+        Route::post('whatsapp/clientes/{clienteId}/avisar', 'WhatsappAPIController@avisarCliente');
+        Route::post('whatsapp/clientes/{clienteId}/avisar-evento', 'WhatsappAPIController@avisarClientePorEvento');
+        // Fase 3: leads.
+        Route::post('whatsapp/conversaciones/{id}/vincular', 'WhatsappAPIController@vincular');
+        Route::post('whatsapp/conversaciones/{id}/desvincular', 'WhatsappAPIController@desvincular');
+        Route::post('whatsapp/conversaciones/{id}/descartar', 'WhatsappAPIController@descartar');
+        Route::post('whatsapp/conversaciones/{id}/reactivar', 'WhatsappAPIController@reactivar');
+    });
 
     Route::get('dashboard', 'DashboardAPIController@index');
     Route::get('user', 'UserController@user');
@@ -259,6 +305,8 @@ Route::group(['middleware' => ['jwt.auth']], function()
         Route::post('pensiones','InformesAPIController@pensiones');  
         Route::post('tramites-historicos','InformesAPIController@tramitesHistoricos');
         Route::post('tramites-historicos/{id}/destruir','InformesAPIController@destruirCarpeta');
+        Route::get('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@show');
+        Route::put('archivado-config/{areaId}','ArchivadoConfiguracionAPIController@update');
         Route::post('requerimientos-empresas','InformesAPIController@requerimientosEmpresas');      
         Route::post('ucadep','InformesAPIController@ucadep');      
     });

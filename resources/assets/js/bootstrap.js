@@ -15,41 +15,36 @@ try {
 } catch (e) {}
 
 /**
- * We'll load the axios HTTP library which allows us to easily issue requests
- * to our Laravel back-end. This library automatically handles sending the
- * CSRF token as a header based on the value of the "XSRF" token cookie.
+ * Echo + Reverb para eventos en tiempo real (bandeja de WhatsApp y solapa del cliente).
+ * La config (key/host/port/scheme) se inyecta en window.Laravel.reverb desde el blade.
+ * La autorizacion de canales privados usa window.axios (que ya adjunta el Bearer JWT y el
+ * CSRF via interceptor), de modo que el token siempre es el vigente.
  */
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+import config from './config';
 
-//window.axios = require('axios');
+window.Pusher = Pusher;
 
-
-//window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
-
-/**
- * Next we will register the CSRF Token as a common header with Axios so that
- * all outgoing HTTP requests automatically have it attached. This is just
- * a simple convenience so we don't have to attach every token manually.
- */
-
-/*let token = window.Laravel.csrfToken;
-
-if (token) {
-    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content;
-} else {
-    console.error('CSRF token not found: https://laravel.com/docs/csrf#csrf-x-csrf-token');
-}*/
-
-/**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allows your team to easily build robust real-time web applications.
- */
-
-// import Echo from 'laravel-echo'
-
-// window.Pusher = require('pusher-js');
-
-// window.Echo = new Echo({
-//     broadcaster: 'pusher',
-//     key: 'your-pusher-key'
-// });
+const reverb = (window.Laravel && window.Laravel.reverb) || {};
+if (reverb.key) {
+    window.Echo = new Echo({
+        broadcaster: 'reverb',
+        key: reverb.key,
+        wsHost: reverb.host,
+        wsPort: reverb.port,
+        wssPort: reverb.port,
+        forceTLS: reverb.scheme === 'https',
+        enabledTransports: ['ws', 'wss'],
+        authorizer: (channel) => ({
+            authorize: (socketId, callback) => {
+                window.axios.post(config.serverURI + 'broadcasting/auth', {
+                    socket_id: socketId,
+                    channel_name: channel.name,
+                })
+                .then((response) => callback(null, response.data))
+                .catch((error) => callback(true, error));
+            },
+        }),
+    });
+}

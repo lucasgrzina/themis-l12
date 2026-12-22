@@ -12,6 +12,18 @@
         <span class="page">Clientes</span>
       </a>
     </router-link>
+    <router-link v-can="'whatsapp:R'" tag="li" class="pageLink" to="/whatsapp">
+      <a>
+        <i class="fa fa-whatsapp"></i>
+        <span class="page">WhatsApp</span>
+      </a>
+    </router-link>
+    <router-link v-can="'whatsapp:U'" tag="li" class="pageLink" to="/whatsapp/plantillas">
+      <a>
+        <i class="fa fa-file-text-o"></i>
+        <span class="page">Plantillas WA</span>
+      </a>
+    </router-link>
     <li class="header">ADMINISTRACION</li>
     <li class="treeview">
       <a href="#">

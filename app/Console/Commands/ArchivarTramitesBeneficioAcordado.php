@@ -3,94 +3,142 @@
 namespace App\Console\Commands;
 
 use App\Exports\TramitesArchivadosExport;
+use App\Models\ArchivadoConfiguracion;
 use App\Models\TramiteCliente;
+use App\Services\TeamsNotifier;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
- * Archiva automaticamente los tramites con estado "Beneficio Acordado"
- * (AFJP + ANSES) cuya fecha_inicio supera la antiguedad configurada y que
- * aun no estan archivados, y genera un informe (Excel) de los tramites
- * afectados para la posterior destruccion de la carpeta fisica.
+ * Archiva automaticamente los tramites cuyo estado y antiguedad (fecha_inicio) cumplen
+ * la configuracion de cada AREA (Informes > Tramites historicos > ruedita) y que aun no
+ * estan archivados, y genera un informe (Excel) por area con los tramites afectados para
+ * la posterior destruccion de la carpeta fisica.
+ *
+ * Por cada area ACTIVA se usan sus propios: estados, antiguedad en anios, usuario que
+ * figura como "archivante" (null = Sistema) y usuarios a avisar (email y/o Teams).
  *
  * Pensado para correr una vez por dia (00:00) desde el scheduler.
  */
 class ArchivarTramitesBeneficioAcordado extends Command
 {
     protected $signature = 'tramites:archivar-beneficio-acordado
-        {--dry-run : No modifica la base; solo genera el informe de candidatos}
-        {--anios= : Sobrescribe la antiguedad (en anios) definida en config}
+        {--dry-run : No modifica la base ni avisa a nadie; solo genera el informe de candidatos}
+        {--area= : Procesa solo esta area (id); por defecto todas las areas activas}
+        {--anios= : Sobrescribe la antiguedad (en anios) definida en la configuracion del area}
         {--fecha= : Fecha de corte explicita (YYYY-MM-DD); tiene prioridad sobre --anios}';
 
-    protected $description = 'Archiva tramites con Beneficio Acordado antiguos y genera el informe para destruccion de carpeta fisica';
+    protected $description = 'Archiva tramites antiguos segun la configuracion de cada area y genera el informe para destruccion de carpeta fisica';
 
     public function handle(): int
     {
-        $cfg      = config('themis.archivado');
-        $estados  = $cfg['estados_beneficio_acordado'];
-        $usuarioId = $cfg['usuario_sistema_id'];
-        $chunk    = max(1, (int) $cfg['chunk']);
-        $dryRun   = (bool) $this->option('dry-run');
+        $cfg    = config('themis.archivado');
+        $chunk  = max(1, (int) $cfg['chunk']);
+        $dryRun = (bool) $this->option('dry-run');
 
-        if (empty($estados)) {
-            $this->error('No hay estados de "Beneficio Acordado" configurados (themis.archivado.estados_beneficio_acordado).');
-            return self::FAILURE;
-        }
-
-        // Fecha de corte: --fecha explicita o bien hoy - antiguedad_anios.
-        $cutoff = $this->resolverFechaCorte($cfg);
-        if ($cutoff === null) {
+        if ($this->option('fecha') && $this->parsearFecha($this->option('fecha')) === null) {
             $this->error('La opcion --fecha debe tener formato YYYY-MM-DD.');
             return self::FAILURE;
         }
 
+        $configs = ArchivadoConfiguracion::with(['area', 'usuarios.user'])
+            ->where('activo', true)
+            ->when($this->option('area'), function ($q, $areaId) {
+                $q->where('area_id', (int) $areaId);
+            })
+            ->orderBy('area_id')
+            ->get();
+
+        if ($configs->isEmpty()) {
+            $this->info('No hay areas con el archivado automatico activo. Nada para hacer.');
+            Log::info('[archivado] Sin areas activas.');
+            return self::SUCCESS;
+        }
+
+        $fallos = 0;
+        foreach ($configs as $config) {
+            try {
+                $this->procesarArea($config, $cfg['informe_dir'], $chunk, $dryRun);
+            } catch (\Throwable $e) {
+                // Un area con problemas no debe impedir que se procesen las demas.
+                $fallos++;
+                $this->error("Area {$config->area_id}: " . $e->getMessage());
+                Log::error('[archivado] Error procesando el area.', [
+                    'area_id' => $config->area_id,
+                    'error'   => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $fallos > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function procesarArea(ArchivadoConfiguracion $config, string $informeDir, int $chunk, bool $dryRun): void
+    {
+        $areaNombre = optional($config->area)->nombre ?: ('Area ' . $config->area_id);
+        $estados    = $config->estados_ids;
+        $prefijo    = ($dryRun ? '[DRY-RUN] ' : '') . "[{$areaNombre}] ";
+
+        if (empty($estados)) {
+            $this->warn($prefijo . 'Sin estados configurados; se omite el area.');
+            Log::warning('[archivado] Area activa sin estados configurados.', ['area_id' => $config->area_id]);
+            return;
+        }
+
+        $cutoff            = $this->resolverFechaCorte((int) $config->antiguedad_anios);
         $fechaArchivoStore = Carbon::now()->toDateString();
 
         $this->info(sprintf(
             '%sArchivando tramites con estado %s, fecha_inicio <= %s (no archivados).',
-            $dryRun ? '[DRY-RUN] ' : '',
+            $prefijo,
             implode(',', $estados),
             $cutoff->toDateString()
         ));
 
-        // Query base: estados objetivo + antiguedad + no archivados.
+        // Query base: area + estados objetivo + antiguedad + no archivados.
         // whereDate opera sobre la columna real (Y-m-d), no sobre el accessor d/m/Y.
         $baseQuery = TramiteCliente::query()
+            ->where('area_id', $config->area_id)
             ->whereIn('estado_tramite_id', $estados)
             ->whereDate('fecha_inicio', '<=', $cutoff->toDateString())
             ->where(function ($q) {
                 $q->whereNull('archivar')->orWhere('archivar', false);
             });
 
-        $ids = (clone $baseQuery)->orderBy('id')->pluck('id');
+        $ids   = (clone $baseQuery)->orderBy('id')->pluck('id');
         $total = $ids->count();
 
         if ($total === 0) {
-            $this->info('No hay tramites que archivar. No se genera informe.');
-            Log::info('[archivado] Sin tramites candidatos.', ['cutoff' => $cutoff->toDateString()]);
-            return self::SUCCESS;
+            $this->info($prefijo . 'No hay tramites que archivar. No se genera informe.');
+            Log::info('[archivado] Sin tramites candidatos.', [
+                'area_id' => $config->area_id,
+                'cutoff'  => $cutoff->toDateString(),
+            ]);
+            return;
         }
 
-        $this->info("Tramites candidatos: {$total}");
+        $this->info($prefijo . "Tramites candidatos: {$total}");
 
         // 1) Armar el informe (estado previo al archivado).
         $rows = $this->construirFilas($ids, $chunk, $fechaArchivoStore, $dryRun);
 
-        // 2) Aplicar el archivado (salvo dry-run).
+        // 2) Aplicar el archivado (salvo dry-run). usuario_sistema_id null = "Sistema".
         $afectados = 0;
         if (! $dryRun) {
+            $usuarioId = $config->usuario_sistema_id;
             $bar = $this->output->createProgressBar((int) ceil($total / $chunk));
             foreach ($ids->chunk($chunk) as $lote) {
                 $afectados += DB::transaction(function () use ($lote, $usuarioId, $fechaArchivoStore) {
                     return TramiteCliente::whereIn('id', $lote->all())->update([
-                        'archivar'          => true,
-                        'fecha_archivo'     => $fechaArchivoStore,
+                        'archivar'           => true,
+                        'fecha_archivo'      => $fechaArchivoStore,
                         'usuario_archivo_id' => $usuarioId,
-                        'updated_at'        => Carbon::now(),
+                        'updated_at'         => Carbon::now(),
                     ]);
                 });
                 $bar->advance();
@@ -100,14 +148,15 @@ class ArchivarTramitesBeneficioAcordado extends Command
         }
 
         // 3) Guardar el informe.
-        $rutaRelativa = $this->guardarInforme($rows, $cfg['informe_dir'], $dryRun);
+        $rutaRelativa = $this->guardarInforme($rows, $informeDir, $areaNombre, $dryRun);
         $rutaAbsoluta = Storage::disk('local')->path($rutaRelativa);
-        $this->info("Informe generado: {$rutaAbsoluta}");
+        $this->info($prefijo . "Informe generado: {$rutaAbsoluta}");
 
-        // 4) Email opcional.
-        $this->enviarInforme($cfg['informe_emails'], $rutaRelativa, $total, $dryRun);
+        // 4) Avisos a los usuarios configurados (email y/o Teams).
+        $this->avisarUsuarios($config, $areaNombre, $rutaRelativa, $total, $dryRun);
 
-        Log::info('[archivado] Proceso finalizado.', [
+        Log::info('[archivado] Area procesada.', [
+            'area_id'    => $config->area_id,
             'dry_run'    => $dryRun,
             'candidatos' => $total,
             'archivados' => $dryRun ? 0 : $afectados,
@@ -116,25 +165,29 @@ class ArchivarTramitesBeneficioAcordado extends Command
         ]);
 
         $this->info($dryRun
-            ? "[DRY-RUN] {$total} candidatos (no se modifico la base)."
-            : "Listo: {$afectados} tramites archivados.");
-
-        return self::SUCCESS;
+            ? "{$prefijo}{$total} candidatos (no se modifico la base)."
+            : "{$prefijo}Listo: {$afectados} tramites archivados.");
     }
 
-    private function resolverFechaCorte(array $cfg): ?Carbon
+    private function parsearFecha(string $valor): ?Carbon
+    {
+        try {
+            return Carbon::createFromFormat('Y-m-d', $valor)->startOfDay();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** --fecha explicita, o bien --anios, o bien hoy - antiguedad configurada en el area. */
+    private function resolverFechaCorte(int $aniosArea): Carbon
     {
         if ($this->option('fecha')) {
-            try {
-                return Carbon::createFromFormat('Y-m-d', $this->option('fecha'))->startOfDay();
-            } catch (\Throwable $e) {
-                return null;
-            }
+            return $this->parsearFecha($this->option('fecha'));
         }
 
         $anios = $this->option('anios') !== null
             ? (int) $this->option('anios')
-            : (int) $cfg['antiguedad_anios'];
+            : $aniosArea;
 
         return Carbon::today()->subYears($anios);
     }
@@ -174,11 +227,12 @@ class ArchivarTramitesBeneficioAcordado extends Command
     }
 
     /** @param array<int,array<int,mixed>> $rows */
-    private function guardarInforme(array $rows, string $dir, bool $dryRun): string
+    private function guardarInforme(array $rows, string $dir, string $areaNombre, bool $dryRun): string
     {
         $dir = trim($dir, '/');
         $nombre = sprintf(
-            'informe_archivado%s_%s.xlsx',
+            'informe_archivado_%s%s_%s.xlsx',
+            Str::slug($areaNombre),
             $dryRun ? '_dryrun' : '',
             Carbon::now()->format('Ymd_His')
         );
@@ -190,19 +244,55 @@ class ArchivarTramitesBeneficioAcordado extends Command
         return $ruta;
     }
 
-    /** @param array<int,string> $emails */
-    private function enviarInforme(array $emails, string $rutaRelativa, int $total, bool $dryRun): void
+    /**
+     * Avisa a los usuarios configurados en el area: por email (con el Excel adjunto) y/o por
+     * Teams (resumen; Teams no lleva adjunto). En dry-run NO se avisa a nadie, solo se informa
+     * a quien se avisaria. Se omiten usuarios dados de baja, eliminados o sin email.
+     */
+    private function avisarUsuarios(ArchivadoConfiguracion $config, string $areaNombre, string $rutaRelativa, int $total, bool $dryRun): void
     {
-        if (empty($emails)) {
+        $destinos = $config->usuarios->filter(function ($u) {
+            return $u->user && $u->user->activo && $u->user->email;
+        });
+
+        $emails = $destinos->where('notificar_email', true)->map(function ($u) {
+            return $u->user->email;
+        })->unique()->values()->all();
+
+        $teams = $destinos->where('notificar_teams', true)->map(function ($u) {
+            return $u->user->email;
+        })->unique()->values()->all();
+
+        if (empty($emails) && empty($teams)) {
             return;
         }
 
+        if ($dryRun) {
+            $this->info(sprintf(
+                '[DRY-RUN] Se avisaria por email a: %s | por Teams a: %s',
+                $emails ? implode(', ', $emails) : '-',
+                $teams ? implode(', ', $teams) : '-'
+            ));
+            return;
+        }
+
+        if ($emails) {
+            $this->enviarEmail($emails, $areaNombre, $rutaRelativa, $total);
+        }
+        if ($teams) {
+            $this->enviarTeams($teams, $areaNombre, $rutaRelativa, $total);
+        }
+    }
+
+    /** @param array<int,string> $emails */
+    private function enviarEmail(array $emails, string $areaNombre, string $rutaRelativa, int $total): void
+    {
         $rutaAbsoluta = Storage::disk('local')->path($rutaRelativa);
-        $asunto = sprintf('%sInforme archivado Beneficio Acordado - %s tramites', $dryRun ? '[DRY-RUN] ' : '', $total);
+        $asunto = sprintf('Informe de archivado automático (%s) - %s trámites', $areaNombre, $total);
 
         try {
             \Mail::raw(
-                "Se adjunta el informe de tramites archivados automaticamente.\nTotal: {$total}\nArchivo: {$rutaRelativa}",
+                "Se adjunta el informe de trámites archivados automáticamente.\nÁrea: {$areaNombre}\nTotal: {$total}\nArchivo: {$rutaRelativa}",
                 function ($message) use ($emails, $asunto, $rutaAbsoluta) {
                     $message->to($emails)
                         ->subject($asunto)
@@ -214,5 +304,29 @@ class ArchivarTramitesBeneficioAcordado extends Command
             $this->warn('No se pudo enviar el informe por email: ' . $e->getMessage());
             Log::warning('[archivado] Error enviando informe por email.', ['error' => $e->getMessage()]);
         }
+    }
+
+    /** @param array<int,string> $emails */
+    private function enviarTeams(array $emails, string $areaNombre, string $rutaRelativa, int $total): void
+    {
+        $teams = app(TeamsNotifier::class);
+
+        if (! $teams->habilitado()) {
+            $this->warn('Teams no esta habilitado (TEAMS_ENABLED / TEAMS_WEBHOOK_URL); no se envian avisos por Teams.');
+            return;
+        }
+
+        $titulo = "Archivado automático ({$areaNombre}): {$total} trámites";
+        $texto  = "Se archivaron {$total} trámites del área {$areaNombre}. "
+            . 'El informe con la ubicación de las carpetas físicas se generó en: ' . basename($rutaRelativa)
+            . ' (también se envía por email a los usuarios configurados para ese canal).';
+
+        $ok = 0;
+        foreach ($emails as $email) {
+            if ($teams->enviar($email, $titulo, $texto)) {
+                $ok++;
+            }
+        }
+        $this->info("Aviso por Teams: {$ok}/" . count($emails) . ' enviados.');
     }
 }

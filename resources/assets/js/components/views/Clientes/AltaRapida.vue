@@ -233,7 +233,9 @@ export default {
   name: 'AltaRapidaCliente',
   components: { modal, datepicker, FileUpload },
   props: {
-    value: { type: Boolean, default: false }
+    value: { type: Boolean, default: false },
+    // Telefono a precargar en el primer contacto (ej: al crear un cliente desde un lead de WhatsApp).
+    prefillTelefono: { type: String, default: '' }
   },
   data () {
     return {
@@ -316,6 +318,10 @@ export default {
     reset () {
       this.step = 1
       this.form = this.nuevoForm()
+      if (this.prefillTelefono) {
+        this.form.contactos[0].kind = 'T'
+        this.form.contactos[0].val = this.prefillTelefono
+      }
       this.files = []
       this.adjuntos = []
       this.filtroUsuarios = ''
