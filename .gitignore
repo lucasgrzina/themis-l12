@@ -32,3 +32,11 @@ Thumbs.db
 
 # Datos reales traidos de prod por el agente prod-readonly (dumps, consultas, informes)
 /prod-data
+
+# Herramienta Adminer (no va al repo)
+/public/adminer*.php
+
+# Archivos de trabajo locales en docs (planillas/PDF de cruce) y lockfiles temporales de Office
+/docs/cruce_lexdoctor_archivados.xlsx
+/docs/listado.pdf
+~$*
