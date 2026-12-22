@@ -29,3 +29,6 @@ Thumbs.db
 
 # Dump de prod (datos reales): se lleva al servidor con database/scripts/subir_a_prod.ps1, no por git
 /public/adminer.sql
+
+# Datos reales traidos de prod por el agente prod-readonly (dumps, consultas, informes)
+/prod-data
