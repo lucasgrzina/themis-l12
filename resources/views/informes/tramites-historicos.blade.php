@@ -16,6 +16,7 @@
         <td>Empresa Ref.</td>
         <td>Abogados Resp.</td>
         <td>Tipo Trámite</td>
+        <td>Estado</td>
         <td>Fecha Archivo</td>
         <td>Usuario Archivo</td>
     </tr>
@@ -30,6 +31,7 @@
             <td>{{ $row->empresas_referencia }}</td>
             <td>{{ $row->responsables }}</td>
             <td>{{ $row->tipo_tramite }}</td>
+            <td>{{ $row->estado_tramite }}</td>
             <td>{{ $row->fecha_archivo === null ? '' : format_date($row->fecha_archivo,'d/m/Y H:i','Y-m-d H:i:s') }}</td>
             <td>{{ $row->usuario_archivo }}</td>
         </tr>

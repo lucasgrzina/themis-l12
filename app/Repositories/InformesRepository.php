@@ -423,6 +423,7 @@ class InformesRepository extends BaseRepository
                         'e.razon_social as empresas_referencia',
                         't.fecha_archivo as fecha_archivo',
                         \DB::raw("CASE WHEN t.usuario_archivo_id IS NULL THEN 'Sistema' ELSE u.name END as usuario_archivo"),
+                        'et.nombre as estado_tramite',
                         't.carpeta_destruida',
                         't.fecha_destruccion as fecha_destruccion',
                         'ud.name as usuario_destruccion'
@@ -453,6 +454,7 @@ class InformesRepository extends BaseRepository
                         'e.razon_social as empresas_referencia',
                         't.fecha_archivo as fecha_archivo',
                         \DB::raw("CASE WHEN t.usuario_archivo_id IS NULL THEN 'Sistema' ELSE u.name END as usuario_archivo"),
+                        'et.nombre as estado_tramite',
                         't.carpeta_destruida',
                         't.fecha_destruccion as fecha_destruccion',
                         'ud.name as usuario_destruccion'
@@ -466,6 +468,7 @@ class InformesRepository extends BaseRepository
             ->leftJoin('clientes as c','c.id','=','t.cliente_id')
             ->leftJoin('tipo_tramites as tt','tt.id','=','r.tipo_tramite_id')
             ->leftJoin('empresas_referencia as e','e.id','=','c.empresa_referencia_id')
+            ->leftJoin('estado_tramites as et','et.id','=','t.estado_tramite_id')
             ->leftJoin('users as u','t.usuario_archivo_id','=','u.id')
             ->leftJoin('users as ud','t.usuario_destruccion_id','=','ud.id')
             ->leftJoin(\DB::raw("(SELECT requerimiento_id, GROUP_CONCAT(u.name) responsables
@@ -509,8 +512,15 @@ class InformesRepository extends BaseRepository
             $query->where('t.fecha_inicio','<=',\Carbon\Carbon::createFromFormat('d/m/Y',$hasta)->format('Y-m-d'));
         }
 
-        // Solo archivadas cuya carpeta fisica aun NO fue destruida.
-        if (filter_var($filtros->get('solo_no_destruidas',false),FILTER_VALIDATE_BOOLEAN)) {
+        if ($filtros->get('estado_tramite_id',NULL) !== NULL && $filtros->get('estado_tramite_id') !== '') {
+            $query->where('t.estado_tramite_id',$filtros->get('estado_tramite_id'));
+        }
+
+        // Carpeta fisica destruida: 'si' / 'no' / 'todos' (por defecto).
+        $carpetaDestruida = $filtros->get('carpeta_destruida','todos');
+        if ($carpetaDestruida === 'si') {
+            $query->where('t.carpeta_destruida',1);
+        } elseif ($carpetaDestruida === 'no') {
             $query->where(function($q){
                 $q->whereNull('t.carpeta_destruida')->orWhere('t.carpeta_destruida',0);
             });

@@ -375,6 +375,8 @@ class ImprimirController extends Controller
     				'Fecha Desde:' => $request->get('desde',''),
     				'Fecha hasta:' => $request->get('hasta',''),
     				//'Abogado Resp.:' => $request->get('responsable_id',''),
+    				'Estado:' => $request->get('estado_tramite_id') ? (\App\Models\EstadoTramite::find($request->get('estado_tramite_id'))->nombre ?? '') : 'Todos',
+    				'Carpeta destruida:' => ['si' => 'Sí', 'no' => 'No'][$request->get('carpeta_destruida')] ?? 'Todos',
     				'Area:' => Area::find($request->get('area_id'))->nombre,
     			];
     			break; 

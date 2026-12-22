@@ -36,7 +36,16 @@
 						  </option>
 					  </select>
 				</div>					
-				<!--div class="form-group col-sm-3" :class="{'has-error': errors.has('filtros.area_id')}">
+				<div class="form-group col-sm-3">
+						<label for="estado_tramite_id">Estado Trámite</label>
+						  <select v-model="filtros.estado_tramite_id" class="form-control" name="estado_tramite_id">
+						  	  <option :value="null">Todos</option>
+							  <option v-for="option in info.estado_tra" v-bind:value="option.id">
+							    {{ option.nombre }}
+							  </option>
+						  </select>
+					</div>
+					<!--div class="form-group col-sm-3" :class="{'has-error': errors.has('filtros.area_id')}">
 					<label for="area_id">Área</label>
 					  <select v-model="filtros.area_id" class="form-control" name="area_id" v-validate="'required'" data-vv-validate-on="none">
 						  <option v-for="option in info.areas" v-bind:value="option.id">
@@ -46,11 +55,16 @@
 					<span class="help-block" v-show="errors.has('area_id')">{{ errors.first('area_id') }}</span>
 				</div-->											      	
 	            <div class="form-group col-sm-3">
+	            	<label for="carpeta_destruida">Carpeta destruida</label>
+	            	<select v-model="filtros.carpeta_destruida" class="form-control" name="carpeta_destruida">
+	            		<option value="todos">Todos</option>
+	            		<option value="si">Sí</option>
+	            		<option value="no">No</option>
+	            	</select>
+	            </div>
+	            <div class="form-group col-sm-3">
 	            	<label style="display:block;" class="hidden-xs">&nbsp;</label>
-	            	<span class="checkbox" style="display:block;margin:0 0 10px;">
-		            		<label><input type="checkbox" v-model="filtros.solo_no_destruidas"> Sólo archivadas sin destruir</label>
-		            	</span>
-		            	<button-type type="filter" @click="doFilter" :disabled="!canFilter"/>
+	            	<button-type type="filter" @click="doFilter" :disabled="!canFilter"/>
 	            </div>
 		      </form>       
 		    </fieldset>      	
@@ -79,6 +93,7 @@
 						<th>Empresa Ref.</th>
 						<th>Abogados Resp.</th>
 						<th>Tipo Tramite</th>
+						<th>Estado</th>
 						<th class="sortable" @click="ordenarPor('fecha_archivo')">Fecha Archivo <i class="fa" :class="iconoOrden('fecha_archivo')"></i></th>
 						<th>Usuario Archivo</th>
 						<th class="text-center">Carpeta destruida</th>
@@ -92,6 +107,7 @@
 						<td>{{ item.empresas_referencia }}</td>
 						<td>{{ item.responsables }}</td>
 						<td>{{ item.tipo_tramite }}</td>
+						<td>{{ item.estado_tramite }}</td>
 						<td>{{ item.fecha_archivo | dateFormat }}</td>
 						<td>{{ item.usuario_archivo }}</td>
 						<td class="text-center">
@@ -102,11 +118,11 @@
 						</td>
 		            </tr>
 
-		            <tr v-if="!list.loading && list.data.length > 0 && list.data.data.length == 0">
-		            	<td colspan="9">No se encontraron resultados</td>
+		            <tr v-if="!list.loading && list.data.data && list.data.data.length == 0">
+		            	<td colspan="10">No se encontraron resultados</td>
 		            </tr>
 		        	<tr v-if="list.loading">
-		        		<td colspan="9">
+		        		<td colspan="10">
 		        			<pulse-loader :loading="list.loading"></pulse-loader>
 		        		</td>
 		        	</tr>            
@@ -116,7 +132,7 @@
 						<td colspan="2" v-if="list.data && list.data.total > 1">
 							<strong>Total trámites informados:</strong> {{ list.data.total }}
 						</td>							
-						<td colspan="7" class="text-right">
+						<td colspan="8" class="text-right">
 							<pagination v-if="list.data.data.length > 0" :limit="5" :data="list.data" @pagination-change-page="changePage"></pagination>
 						</td>
 					</tr>	
@@ -157,7 +173,8 @@ export default {
 			canFilter: false,
 			firstFilter: false,
 			info: {
-				areas: []
+				areas: [],
+				estado_tra: []
 			},
 			apiUrl: '',
 			uri: 'informes/tramites-historicos',			
@@ -170,7 +187,8 @@ export default {
 				user_id: 0, 
 				responsable_area: false,
 				responsable_id: 0,
-				solo_no_destruidas: false,
+				estado_tramite_id: null,
+				carpeta_destruida: 'todos',
 				sort_by: 'fecha_archivo',
 				sort_dir: 'desc',
 				page: 1
@@ -224,11 +242,17 @@ export default {
 	mounted () {
 		this.apiUrl = config.serverURI.concat('informes').concat(this.uri);
 		this.filtros.area_id = this.area.id;
-		Api.combos('responsables/'+this.area.id).then((resp) => {
-			this.info.responsables = resp.data;
-			this.filtros.responsable_id = 0;
-			this.canFilter = true;
-		});			
+		Promise.all([
+				Api.combos('responsables/'+this.area.id),
+				Api.combos('informes/tramites-historicos/'+this.area.id)
+			]).then(([respResponsables, respEstados]) => {
+				this.info.responsables = respResponsables.data;
+				this.info.estado_tra = respEstados.data.estado_tra;
+				this.filtros.responsable_id = 0;
+				this.canFilter = true;
+				// El listado arranca ya filtrado (sin esperar el click en "Filtrar").
+				this.doFilter();
+			});			
 	}, 	
 	methods: {
 		doFilter() {
