@@ -63,6 +63,9 @@
 </template>
 <script>
 import Vue from 'vue'
+import { telefonoValido, MENSAJE_TELEFONO_INVALIDO } from '../../../../helpers/telefono'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default {
   name: 'TelEmail',
@@ -112,9 +115,19 @@ export default {
   },  
   methods: {
   	saveItem () {
-  		
+
 		this.$validator.validateAll(this.id).then((result) => {
 	        if (result) {
+	        	// Validacion de formato segun el tipo (telefono / email) antes de aceptar la fila.
+	        	const val = (this.selectedItem.val || '').trim()
+	        	if (this.type === 'T' && !telefonoValido(val)) {
+	        		this.$store.dispatch('showErrorNotification', [MENSAJE_TELEFONO_INVALIDO])
+	        		return
+	        	}
+	        	if (this.type === 'E' && !EMAIL_RE.test(val)) {
+	        		this.$store.dispatch('showErrorNotification', ['El e-mail no es válido.'])
+	        		return
+	        	}
 	        	if (this.selectedIndex === -1) {
 	        		this.items.push(this.selectedItem);	
 	        	} else {

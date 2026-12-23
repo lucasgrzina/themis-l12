@@ -71,6 +71,41 @@ return [
         'webhook_url' => env('TEAMS_WEBHOOK_URL'),
     ],
 
+    // ARCA / AFIP - padron (constancia de inscripcion) para autocompletar la ficha del cliente.
+    // Sin credenciales arranca en modo 'mock' (datos de ejemplo, sin red): permite usar el boton
+    // "Traer de ARCA" y correr los tests. Al cargar el certificado y el CUIT del estudio habilitado
+    // en .env se pasa a 'homo' o 'prod'. El cert X.509 y la clave privada son secretos: no van al repo.
+    'arca' => [
+        'enabled'      => (bool) env('ARCA_ENABLED', true),
+        // mock | homo | prod. mock no toca la red; homo/prod usan WSAA + padron reales.
+        'mode'         => env('ARCA_MODE', 'mock'),
+        // CUIT del estudio habilitado ante AFIP para consumir el web service (solo digitos).
+        'cuit'         => preg_replace('/\D+/', '', (string) env('ARCA_CUIT', '')),
+        // Rutas (absolutas o relativas a storage/app) del certificado y la clave privada en PEM.
+        'cert'         => env('ARCA_CERT_PATH'),
+        'key'          => env('ARCA_KEY_PATH'),
+        'passphrase'   => env('ARCA_KEY_PASSPHRASE'),
+        // El Ticket de Acceso (TA) de WSAA dura 12h; se cachea algo menos para renovarlo a tiempo.
+        'ta_ttl'       => (int) env('ARCA_TA_TTL', 36000), // 10h
+        // Endpoints SOAP. homologacion por defecto; en prod se cargan los productivos por .env.
+        'wsaa_wsdl'    => env('ARCA_WSAA_WSDL', 'https://wsaahomo.afip.gov.ar/ws/services/LoginCms?wsdl'),
+        'padron_wsdl'  => env('ARCA_PADRON_WSDL', 'https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5?wsdl'),
+        'timeout'      => (int) env('ARCA_TIMEOUT', 20),
+    ],
+
+    // Google Places (New) - autocompletado de direcciones en la ficha de cliente.
+    // Sin API key arranca en modo 'mock' (sugerencias de ejemplo, sin red). La key es un secreto
+    // (vive en .env, restringida por IP del servidor en Google Cloud) y se usa server-side: el front
+    // nunca la ve, pega contra nuestro proxy (DireccionGoogleAPIController).
+    'google_places' => [
+        'enabled'  => (bool) env('GOOGLE_PLACES_ENABLED', true),
+        'mode'     => env('GOOGLE_PLACES_MODE', 'mock'), // mock | live
+        'api_key'  => env('GOOGLE_PLACES_API_KEY'),
+        'language' => env('GOOGLE_PLACES_LANGUAGE', 'es-AR'),
+        'region'   => env('GOOGLE_PLACES_REGION', 'ar'),
+        'timeout'  => (int) env('GOOGLE_PLACES_TIMEOUT', 10),
+    ],
+
     // WhatsApp Cloud API (Coexistence). Las credenciales son secretos: viven en .env, no en el repo.
     'whatsapp' => [
         'enabled'         => (bool) env('WHATSAPP_ENABLED', false),

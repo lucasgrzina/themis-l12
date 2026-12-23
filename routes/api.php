@@ -168,6 +168,11 @@ Route::group(['middleware' => ['jwt.auth']], function()
     
     
     Route::post('clientes/alta-rapida', 'AltaRapidaClienteAPIController@store');
+    // Autocompletado desde el padron de ARCA/AFIP (boton "Traer de ARCA" en la ficha).
+    Route::get('clientes/padron/{cuit}', 'PadronArcaAPIController@consultar')->where('cuit', '[0-9]{11}');
+    // Autocompletado de direcciones con Google Places (New) via proxy (la API key queda server-side).
+    Route::post('clientes/direcciones/autocomplete', 'DireccionGoogleAPIController@autocomplete');
+    Route::post('clientes/direcciones/detalle', 'DireccionGoogleAPIController@detalle');
     Route::resource('clientes', 'ClienteAPIController');
     Route::resource('tramites', 'TramiteClienteAPIController');
 

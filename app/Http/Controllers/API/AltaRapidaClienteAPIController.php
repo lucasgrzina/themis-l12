@@ -162,12 +162,17 @@ class AltaRapidaClienteAPIController extends AppBaseController
         $c = $data['cliente'];
         $tels = array_filter((array) data_get($c, 'telefonos', []), function ($i) { return !empty($i['val']); });
         $mails = array_filter((array) data_get($c, 'emails', []), function ($i) { return !empty($i['val']); });
-        if (count($tels) + count($mails) < 1) {
-            return 'Ingrese al menos un teléfono o un e-mail.';
+        if (count($tels) < 1) {
+            return 'Ingrese al menos un teléfono.';
         }
         foreach ($mails as $m) {
             if (!filter_var($m['val'], FILTER_VALIDATE_EMAIL)) {
                 return 'El e-mail "' . $m['val'] . '" no es válido.';
+            }
+        }
+        foreach ($tels as $t) {
+            if (!\App\Support\WaPhone::esValido($t['val'])) {
+                return 'El teléfono "' . $t['val'] . '" no es válido: cargá código de área + número (sin el 15), o +código de país para el exterior.';
             }
         }
 
@@ -223,25 +228,42 @@ class AltaRapidaClienteAPIController extends AppBaseController
         }
     }
 
-    /** Campos del cliente que acepta la carga rapida (el resto queda para completar la ficha). */
+    /**
+     * Campos del cliente que acepta la carga rapida. Desde que el paso 1 del wizard es la misma
+     * ficha que la carga normal (componente CamposGenerales), se aceptan todos los campos de la
+     * ficha; se toman por whitelist de la payload y se normalizan telefonos/emails.
+     */
     private function datosCliente(array $c)
     {
         $limpiar = function ($items) {
             return array_values(array_filter((array) $items, function ($i) { return !empty($i['val']); }));
         };
 
-        return [
-            'personeria'       => $c['personeria'],
-            'nombre_completo'  => trim($c['nombre_completo']),
-            'cuit'             => data_get($c, 'cuit') ?: null,
-            'tipo_doc_id'      => data_get($c, 'tipo_doc_id') ?: null,
-            'nro_doc'          => data_get($c, 'nro_doc') ?: null,
-            'fecha_entrevista' => $c['fecha_entrevista'],
-            'telefonos'        => $limpiar(data_get($c, 'telefonos')),
-            'emails'           => $limpiar(data_get($c, 'emails')),
-            'pais_id'          => config('themis.alta_rapida.pais_default_id'),
-            'categoria'        => $c['personeria'] === 'H' ? 'P' : null,
+        $campos = [
+            'personeria', 'nombre_completo', 'cuit', 'sexo', 'tipo_doc_id', 'nro_doc', 'nacionalidad',
+            'fecha_ing_pais', 'fecha_nac', 'pais_id', 'cp', 'localidad', 'provincia_id', 'clp_extranjero',
+            'direccion', 'categoria', 'empresa_referencia_id', 'estado_civil', 'nombre_conyuge',
+            'apellido_conyuge', 'tipo_doc_conyuge_id', 'nro_doc_conyuge', 'email_conyuge', 'telefono_conyuge',
+            'ubicacion_carpeta', 'tipo_aporte_id', 'tipo_sociedad_id', 'sede_social', 'nombre_rep_legal',
+            'directorio', 'fecha_vto_directorio', 'libros_estudio', 'dom_fiscal', 'actividad', 'facultades',
+            'cond_iva_id', 'fecha_casamiento', 'fecha_enviudez', 'hijos_comun', 'anios_convivencia',
+            'nro_correlativo', 'clave_seguridad_social', 'clave_fiscal', 'fecha_entrevista',
         ];
+
+        $out = [];
+        foreach ($campos as $k) {
+            if (array_key_exists($k, $c)) {
+                $out[$k] = ($c[$k] === '') ? null : $c[$k];
+            }
+        }
+
+        $out['personeria']      = $c['personeria'];
+        $out['nombre_completo'] = trim((string) data_get($c, 'nombre_completo'));
+        $out['cuit']            = data_get($c, 'cuit') ?: null;
+        $out['telefonos']       = $limpiar(data_get($c, 'telefonos'));
+        $out['emails']          = $limpiar(data_get($c, 'emails'));
+
+        return $out;
     }
 
     /**
