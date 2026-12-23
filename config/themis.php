@@ -93,17 +93,26 @@ return [
         'timeout'      => (int) env('ARCA_TIMEOUT', 20),
     ],
 
-    // Google Places (New) - autocompletado de direcciones en la ficha de cliente.
-    // Sin API key arranca en modo 'mock' (sugerencias de ejemplo, sin red). La key es un secreto
-    // (vive en .env, restringida por IP del servidor en Google Cloud) y se usa server-side: el front
-    // nunca la ve, pega contra nuestro proxy (DireccionGoogleAPIController).
-    'google_places' => [
-        'enabled'  => (bool) env('GOOGLE_PLACES_ENABLED', true),
-        'mode'     => env('GOOGLE_PLACES_MODE', 'mock'), // mock | live
-        'api_key'  => env('GOOGLE_PLACES_API_KEY'),
-        'language' => env('GOOGLE_PLACES_LANGUAGE', 'es-AR'),
-        'region'   => env('GOOGLE_PLACES_REGION', 'ar'),
-        'timeout'  => (int) env('GOOGLE_PLACES_TIMEOUT', 10),
+    // Autocompletado de direcciones. Un solo switch (DIRECCIONES_PROVIDER) elige el proveedor:
+    //  - mock:   datos de prueba, sin red (desarrollo/tests).
+    //  - georef: API oficial del Estado argentino. Gratis, sin key. No trae codigo postal.
+    //  - photon: OpenStreetMap/Komoot. Gratis, sin key. Suele traer codigo postal.
+    //  - google: Google Places (New). Requiere API key + billing.
+    'direcciones' => [
+        'enabled'  => (bool) env('DIRECCIONES_ENABLED', true),
+        'provider' => env('DIRECCIONES_PROVIDER', 'mock'), // mock | georef | photon | google
+        'timeout'  => (int) env('DIRECCIONES_TIMEOUT', 15),
+        'language' => env('DIRECCIONES_LANGUAGE', 'es-AR'), // usado por google
+        'region'   => env('DIRECCIONES_REGION', 'ar'),      // usado por google
+        'georef'   => [
+            'base_url' => env('GEOREF_BASE_URL', 'https://apis.datos.gob.ar/georef/api'),
+        ],
+        'photon'   => [
+            'base_url' => env('PHOTON_BASE_URL', 'https://photon.komoot.io'),
+        ],
+        'google'   => [
+            'api_key' => env('GOOGLE_PLACES_API_KEY'),
+        ],
     ],
 
     // WhatsApp Cloud API (Coexistence). Las credenciales son secretos: viven en .env, no en el repo.

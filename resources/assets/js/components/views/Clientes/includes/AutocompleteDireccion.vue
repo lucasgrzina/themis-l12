@@ -6,12 +6,12 @@
 			@keydown.enter.prevent="elegirResaltada" @keydown.esc="cerrar"
 			@blur="onBlur">
 		<ul class="ad-lista" v-show="abierto && sugerencias.length">
-			<li v-for="(s, i) in sugerencias" :key="s.place_id"
+			<li v-for="(s, i) in sugerencias" :key="s.id"
 				:class="{activa: i === resaltada}"
 				@mousedown.prevent="elegir(s)" @mouseenter="resaltada = i">
 				<i class="fa fa-map-marker"></i> {{ s.descripcion }}
 			</li>
-			<li class="ad-powered" v-if="fuente === 'mock'"><i class="fa fa-info-circle"></i> sugerencias de prueba</li>
+			<li class="ad-powered" v-if="pieFuente"><i class="fa fa-info-circle"></i> {{ pieFuente }}</li>
 		</ul>
 		<span class="ad-cargando" v-show="cargando"><i class="fa fa-spinner fa-spin"></i></span>
 	</div>
@@ -34,6 +34,17 @@ export default {
       sessionToken: null,
       fuente: null,
       timer: null
+    }
+  },
+  computed: {
+    pieFuente () {
+      // Credito/aclaracion al pie de la lista, segun el proveedor configurado en el server.
+      const m = {
+        mock: 'sugerencias de prueba',
+        georef: 'Datos: Georef · datos.gob.ar',
+        photon: 'Datos: OpenStreetMap'
+      }
+      return m[this.fuente] || null
     }
   },
   methods: {
@@ -70,17 +81,23 @@ export default {
       if (this.abierto && this.resaltada >= 0) this.elegir(this.sugerencias[this.resaltada])
     },
     elegir (s) {
-      this.cargando = true
       this.abierto = false
-      Api.post('clientes/direcciones/detalle', { place_id: s.place_id, session_token: this.sessionToken }).then((resp) => {
+      // Georef/Photon ya traen los campos en la sugerencia: se aplican directo, sin segunda llamada.
+      if (s.campos) { this.aplicar(s, s.campos); return }
+      // Google/mock: segundo paso para resolver el domicilio del lugar elegido.
+      this.cargando = true
+      Api.post('clientes/direcciones/detalle', { id: s.id, session_token: this.sessionToken }).then((resp) => {
         this.cargando = false
-        const campos = resp.data.campos || {}
-        // La direccion en el input: la calle+numero si vino, si no la descripcion elegida.
-        this.$emit('input', campos.direccion || s.descripcion)
-        this.$emit('seleccion', campos)
-        this.sessionToken = null // la sesion de Google termina al elegir
-        this.sugerencias = []
+        this.aplicar(s, resp.data.campos || {})
       }, () => { this.cargando = false })
+    },
+    aplicar (s, campos) {
+      // La direccion en el input: la calle+numero si vino, si no la descripcion elegida.
+      this.$emit('input', campos.direccion || s.descripcion)
+      this.$emit('seleccion', campos)
+      this.sessionToken = null // la sesion (Google) termina al elegir
+      this.sugerencias = []
+      this.abierto = false
     },
     cerrar () { this.abierto = false },
     onBlur () { setTimeout(() => { this.abierto = false }, 150) }

@@ -69,6 +69,12 @@ class ArcaPadronClient
             return $this->mapear($digitos, $persona);
         } catch (\Throwable $e) {
             Log::error('ARCA padron (' . $digitos . '): ' . $e->getMessage());
+            // El padron responde "No existe persona con ese Id" cuando el CUIT no esta en su base:
+            // es un caso de negocio esperable, no un error tecnico; se avisa claro al usuario.
+            if (stripos($e->getMessage(), 'No existe persona') !== false) {
+                return ['ok' => false, 'error' => 'El CUIT/CUIL no figura en el padron de ARCA.'];
+            }
+
             return ['ok' => false, 'error' => 'No se pudo consultar el padron de ARCA.'];
         }
     }
@@ -168,8 +174,9 @@ class ArcaPadronClient
             return $ta['error'];
         }
 
+        // El servicio personaServiceA5 es SOAP 1.1 (rechaza mensajes 1.2 con VersionMismatch).
         $client = new \SoapClient(config('themis.arca.padron_wsdl'), [
-            'soap_version'       => SOAP_1_2,
+            'soap_version'       => SOAP_1_1,
             'trace'              => true,
             'exceptions'         => true,
             'connection_timeout' => (int) config('themis.arca.timeout', 20),
