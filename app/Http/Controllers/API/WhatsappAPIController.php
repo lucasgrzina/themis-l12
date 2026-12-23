@@ -542,7 +542,9 @@ class WhatsappAPIController extends AppBaseController
                 $w->where('nombre_completo', 'like', "%{$texto}%")
                   ->orWhere('cuit', 'like', "%{$texto}%");
                 if (strlen($digitos) >= 4) {
-                    $w->orWhere('telefonos', 'like', "%{$digitos}%");
+                    $w->orWhereHas('telefonosNormalizados', function ($q) use ($digitos) {
+                        $q->where('digitos', 'like', "%{$digitos}%");
+                    });
                 }
             })
             ->orderBy('nombre_completo')
@@ -565,7 +567,9 @@ class WhatsappAPIController extends AppBaseController
         }
 
         $clientes = Cliente::query()
-            ->where('telefonos', 'like', "%{$clave}%")
+            ->whereHas('telefonosNormalizados', function ($q) use ($clave) {
+                $q->where('clave', $clave);
+            })
             ->orderBy('nombre_completo')
             ->limit(10)
             ->get(['id', 'nombre_completo', 'cuit', 'telefonos']);

@@ -168,6 +168,12 @@ Route::group(['middleware' => ['jwt.auth']], function()
     
     
     Route::post('clientes/alta-rapida', 'AltaRapidaClienteAPIController@store');
+    // Autocompletado desde el padron de ARCA/AFIP (boton "Traer de ARCA" en la ficha).
+    Route::get('clientes/padron/{cuit}', 'PadronArcaAPIController@consultar')->where('cuit', '[0-9]{11}');
+    // Autocompletado de direcciones via proxy. El proveedor (mock|georef|photon|google) lo decide
+    // la config DIRECCIONES_PROVIDER; el front siempre pega contra estos dos endpoints.
+    Route::post('clientes/direcciones/autocomplete', 'DireccionAPIController@autocomplete');
+    Route::post('clientes/direcciones/detalle', 'DireccionAPIController@detalle');
     Route::resource('clientes', 'ClienteAPIController');
     Route::resource('tramites', 'TramiteClienteAPIController');
 

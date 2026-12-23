@@ -172,7 +172,7 @@ class CombosAPIController extends AppBaseController
             'tipo_doc' => $tipoDocRepo->orderBy('nombre')->all(['id','nombre']),
             'paises' => $paisRepo->orderBy('nombre')->all(['id','nombre'])->toArray(),
             'provincias' => $provRepo->orderBy('nombre')->all(['id','nombre'])->toArray(),
-            'nacionalidad' => [['value' => 'A','name' => 'Argentino'],['value' => 'E','name' => 'Extranjero'],['value' => 'N','name' => 'Naturalizado']],
+            'nacionalidad' => [['value' => 'A','name' => 'Argentino'],['value' => 'E','name' => 'Extranjero']],
             'estado_civil' => [['value' => '','name' => ''],['value' => 'SO','name' => 'Soltero'],['value' => 'CA','name' => 'Casado'],['value' => 'VI','name' => 'Viudo'],['value' => 'CO','name' => 'Conviviente'],['value' => 'DI', 'name' => 'Divorciado']],
             'sexo' => [['value' => '','name' => ''],['value' => 'M','name' => 'Masculino'],['value' => 'F','name' => 'Femenino']],
             'categorias' => [['id' => 'P', 'nombre'=> 'Particular'],['id' => 'E', 'nombre' => 'Empresa']],

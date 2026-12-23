@@ -115,11 +115,13 @@ class WhatsAppProcessor
         if (strlen($clave) < 8) {
             return null;
         }
-        // telefonos es un JSON array; coincidencia por los ultimos digitos (heuristica).
-        $id = DB::table('clientes')
-            ->whereNull('deleted_at')
-            ->where('telefonos', 'like', '%' . $clave . '%')
-            ->value('id');
+        // Match indexado contra el indice normalizado cliente_telefonos (ultimos 10 digitos).
+        $id = DB::table('cliente_telefonos as ct')
+            ->join('clientes as c', 'c.id', '=', 'ct.cliente_id')
+            ->whereNull('c.deleted_at')
+            ->where('ct.clave', $clave)
+            ->orderBy('ct.cliente_id')
+            ->value('ct.cliente_id');
         return $id ? (int) $id : null;
     }
 

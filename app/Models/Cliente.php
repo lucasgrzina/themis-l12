@@ -277,10 +277,47 @@ class Cliente extends Model
     {
         return $this->belongsTo('App\Models\Provincia','provincia_id');
     }
-    public function horas() 
+    public function horas()
     {
         return $this->hasMany('App\Models\TimeHora','cliente_id');
-    }    
+    }
 
-   
+    /**
+     * Indice normalizado (solo digitos) de los telefonos del cliente, para el match con WhatsApp.
+     * Derivado de $this->telefonos; lo mantiene ClienteObserver.
+     */
+    public function telefonosNormalizados()
+    {
+        return $this->hasMany('App\Models\ClienteTelefono','cliente_id');
+    }
+
+    /**
+     * Reconstruye las filas de cliente_telefonos a partir del JSON telefonos. Idempotente:
+     * borra las existentes del cliente y las vuelve a insertar. Contempla varios numeros por
+     * entrada y conserva el descriptor del telefono (prop "desc" historica o "tipo" nueva).
+     */
+    public function sincronizarTelefonosNormalizados()
+    {
+        $filas = [];
+        foreach ((array) $this->telefonos as $t) {
+            if (!is_array($t) || empty($t['val'])) {
+                continue;
+            }
+            $desc = $t['desc'] ?? ($t['tipo'] ?? null);
+            foreach (\App\Support\WaPhone::extraerNumeros($t['val']) as $digitos) {
+                $filas[$digitos] = [
+                    'cliente_id' => $this->id,
+                    'digitos'    => $digitos,
+                    'clave'      => \App\Support\WaPhone::claveComparacion($digitos),
+                    'raw'        => mb_substr((string) $t['val'], 0, 190),
+                    'desc'       => $desc !== null ? mb_substr((string) $desc, 0, 100) : null,
+                ];
+            }
+        }
+
+        \App\Models\ClienteTelefono::where('cliente_id', $this->id)->delete();
+        if (!empty($filas)) {
+            \App\Models\ClienteTelefono::insert(array_values($filas));
+        }
+    }
 }

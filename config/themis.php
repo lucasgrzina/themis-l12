@@ -71,6 +71,50 @@ return [
         'webhook_url' => env('TEAMS_WEBHOOK_URL'),
     ],
 
+    // ARCA / AFIP - padron (constancia de inscripcion) para autocompletar la ficha del cliente.
+    // Sin credenciales arranca en modo 'mock' (datos de ejemplo, sin red): permite usar el boton
+    // "Traer de ARCA" y correr los tests. Al cargar el certificado y el CUIT del estudio habilitado
+    // en .env se pasa a 'homo' o 'prod'. El cert X.509 y la clave privada son secretos: no van al repo.
+    'arca' => [
+        'enabled'      => (bool) env('ARCA_ENABLED', true),
+        // mock | homo | prod. mock no toca la red; homo/prod usan WSAA + padron reales.
+        'mode'         => env('ARCA_MODE', 'mock'),
+        // CUIT del estudio habilitado ante AFIP para consumir el web service (solo digitos).
+        'cuit'         => preg_replace('/\D+/', '', (string) env('ARCA_CUIT', '')),
+        // Rutas (absolutas o relativas a storage/app) del certificado y la clave privada en PEM.
+        'cert'         => env('ARCA_CERT_PATH'),
+        'key'          => env('ARCA_KEY_PATH'),
+        'passphrase'   => env('ARCA_KEY_PASSPHRASE'),
+        // El Ticket de Acceso (TA) de WSAA dura 12h; se cachea algo menos para renovarlo a tiempo.
+        'ta_ttl'       => (int) env('ARCA_TA_TTL', 36000), // 10h
+        // Endpoints SOAP. homologacion por defecto; en prod se cargan los productivos por .env.
+        'wsaa_wsdl'    => env('ARCA_WSAA_WSDL', 'https://wsaahomo.afip.gov.ar/ws/services/LoginCms?wsdl'),
+        'padron_wsdl'  => env('ARCA_PADRON_WSDL', 'https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5?wsdl'),
+        'timeout'      => (int) env('ARCA_TIMEOUT', 20),
+    ],
+
+    // Autocompletado de direcciones. Un solo switch (DIRECCIONES_PROVIDER) elige el proveedor:
+    //  - mock:   datos de prueba, sin red (desarrollo/tests).
+    //  - georef: API oficial del Estado argentino. Gratis, sin key. No trae codigo postal.
+    //  - photon: OpenStreetMap/Komoot. Gratis, sin key. Suele traer codigo postal.
+    //  - google: Google Places (New). Requiere API key + billing.
+    'direcciones' => [
+        'enabled'  => (bool) env('DIRECCIONES_ENABLED', true),
+        'provider' => env('DIRECCIONES_PROVIDER', 'mock'), // mock | georef | photon | google
+        'timeout'  => (int) env('DIRECCIONES_TIMEOUT', 15),
+        'language' => env('DIRECCIONES_LANGUAGE', 'es-AR'), // usado por google
+        'region'   => env('DIRECCIONES_REGION', 'ar'),      // usado por google
+        'georef'   => [
+            'base_url' => env('GEOREF_BASE_URL', 'https://apis.datos.gob.ar/georef/api'),
+        ],
+        'photon'   => [
+            'base_url' => env('PHOTON_BASE_URL', 'https://photon.komoot.io'),
+        ],
+        'google'   => [
+            'api_key' => env('GOOGLE_PLACES_API_KEY'),
+        ],
+    ],
+
     // WhatsApp Cloud API (Coexistence). Las credenciales son secretos: viven en .env, no en el repo.
     'whatsapp' => [
         'enabled'         => (bool) env('WHATSAPP_ENABLED', false),

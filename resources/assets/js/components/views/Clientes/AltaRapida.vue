@@ -14,70 +14,13 @@
       <div v-for="(e, i) in errores" :key="i">{{ e }}</div>
     </div>
 
-    <!-- 1. Cliente -->
+    <!-- 1. Cliente (misma ficha que la carga normal) -->
     <div v-show="step === 1">
-      <div class="row">
-        <div class="form-group col-sm-12">
-          <div class="ar-personeria">
-            <label class="ar-seg"><input type="radio" value="H" v-model="form.personeria"><i class="fa fa-user"></i> Persona humana</label>
-            <label class="ar-seg"><input type="radio" value="J" v-model="form.personeria"><i class="fa fa-building-o"></i> Persona jurídica</label>
-          </div>
-        </div>
-        <div class="form-group col-sm-8">
-          <label>{{ form.personeria === 'J' ? 'Razón social' : 'Nombre completo' }}</label>
-          <input type="text" class="form-control" v-model="form.nombre_completo" maxlength="150">
-        </div>
-        <div class="form-group col-sm-4">
-          <label>Fecha 1ra entrevista</label>
-          <datepicker v-model="form.fecha_entrevista" :format="'dd/MM/yyyy'" :clear-button="true" placeholder="DD/MM/AAAA"></datepicker>
-        </div>
+      <div class="ar-personeria" style="margin-bottom:16px;">
+        <label class="ar-seg"><input type="radio" value="H" v-model="cliente.personeria"><i class="fa fa-user"></i> Persona humana</label>
+        <label class="ar-seg"><input type="radio" value="J" v-model="cliente.personeria"><i class="fa fa-building-o"></i> Persona jurídica</label>
       </div>
-      <div class="row">
-        <div class="form-group col-sm-4">
-          <label>CUIT/CUIL</label>
-          <input type="text" class="form-control" v-model="form.cuit" v-mask="['##-#######-#', '##-########-#']" :disabled="form.sinCuit">
-          <div class="checkbox" style="margin-bottom:0;">
-            <label><input type="checkbox" v-model="form.sinCuit" @change="onSinCuit"> No tiene CUIT/CUIL</label>
-          </div>
-        </div>
-        <template v-if="form.sinCuit">
-          <div class="form-group col-sm-4">
-            <label>Tipo doc.</label>
-            <select class="form-control" v-model="form.tipo_doc_id">
-              <option :value="null"></option>
-              <option v-for="o in info.tipo_doc" :key="o.id" :value="o.id">{{ o.nombre }}</option>
-            </select>
-          </div>
-          <div class="form-group col-sm-4">
-            <label>Nro. doc.</label>
-            <input type="text" class="form-control" v-model="form.nro_doc" maxlength="20">
-          </div>
-        </template>
-      </div>
-
-      <label class="ar-section-label">Contactos <small class="text-muted">(al menos un teléfono o e-mail)</small></label>
-      <div class="row ar-contacto" v-for="(c, i) in form.contactos" :key="'c' + i">
-        <div class="form-group col-sm-3">
-          <select class="form-control" v-model="c.kind">
-            <option value="T">Teléfono</option>
-            <option value="E">E-mail</option>
-          </select>
-        </div>
-        <div class="form-group col-sm-4">
-          <input :type="c.kind === 'E' ? 'email' : 'tel'" class="form-control" v-model="c.val" :placeholder="c.kind === 'E' ? 'nombre@dominio.com' : 'Número'">
-        </div>
-        <div class="form-group col-sm-4">
-          <select class="form-control" v-model="c.tipo">
-            <option v-for="o in info.tipos_contacto" :key="o.id" :value="o.nombre">{{ o.nombre }}</option>
-            <option :value="OTRO">Otro…</option>
-          </select>
-          <input v-if="c.tipo === OTRO" type="text" class="form-control ar-otro" v-model="c.tipoOtro" placeholder="Descripción" maxlength="60">
-        </div>
-        <div class="col-sm-1 text-right">
-          <button type="button" class="btn btn-sm btn-default" @click="quitarContacto(i)" v-if="form.contactos.length > 1" title="Quitar"><i class="fa fa-trash"></i></button>
-        </div>
-      </div>
-      <button type="button" class="btn btn-sm ar-add" @click="agregarContacto"><i class="fa fa-plus"></i> Agregar contacto</button>
+      <campos-generales ref="campos" :selectedItem="cliente" :info="infoFicha"></campos-generales>
     </div>
 
     <!-- 2. Observación y aviso -->
@@ -175,10 +118,11 @@
     <!-- 4. Confirmación -->
     <div v-show="step === 4">
       <dl class="dl-horizontal ar-resumen">
-        <dt>Cliente</dt><dd>{{ form.nombre_completo }} <span class="label" :class="form.personeria === 'J' ? 'bg-red' : 'bg-yellow'">{{ form.personeria === 'J' ? 'Jurídica' : 'Humana' }}</span></dd>
-        <dt>{{ form.sinCuit ? 'Documento' : 'CUIT/CUIL' }}</dt><dd>{{ form.sinCuit ? documentoTexto : form.cuit }}</dd>
-        <dt>Entrevista</dt><dd>{{ form.fecha_entrevista }}</dd>
-        <dt>Contactos</dt><dd><div v-for="(c, i) in contactosValidos" :key="'r' + i">{{ c.val }} <small class="text-muted">({{ tipoContacto(c) }})</small></div></dd>
+        <dt>Cliente</dt><dd>{{ cliente.nombre_completo }} <span class="label" :class="cliente.personeria === 'J' ? 'bg-red' : 'bg-yellow'">{{ cliente.personeria === 'J' ? 'Jurídica' : 'Humana' }}</span></dd>
+        <dt>CUIT/CUIL</dt><dd>{{ cliente.cuit || '—' }}</dd>
+        <dt>Entrevista</dt><dd>{{ cliente.fecha_entrevista }}</dd>
+        <dt>Teléfonos</dt><dd><div v-for="(t, i) in telefonosValidos" :key="'t' + i">{{ t.val }} <small class="text-muted" v-if="t.desc">({{ t.desc }})</small></div><span v-if="!telefonosValidos.length">—</span></dd>
+        <dt>E-mails</dt><dd><div v-for="(m, i) in emailsValidos" :key="'m' + i">{{ m.val }}</div><span v-if="!emailsValidos.length">—</span></dd>
         <dt>Observación</dt><dd>{{ form.observacion || '—' }}</dd>
         <dt>Avisos / mails</dt>
         <dd v-if="form.destinatarios.length">{{ form.destinatarios.length }} destinatario(s): {{ nombresDestinatarios }}<br><small class="text-muted">Motivo: {{ motivoTexto }} · {{ form.fecha_aviso | fechaCorta }}</small></dd>
@@ -221,17 +165,17 @@
 
 <script>
 import moment from 'moment'
-import { modal, datepicker } from 'vue-strap'
+import { modal } from 'vue-strap'
 import FileUpload from 'vue-upload-component'
 import config from '../../../config'
 import Api from '../../../api'
+import CamposGenerales from './includes/CamposGenerales'
 
 const OTRO = '__otro__'
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default {
   name: 'AltaRapidaCliente',
-  components: { modal, datepicker, FileUpload },
+  components: { modal, FileUpload, CamposGenerales },
   props: {
     value: { type: Boolean, default: false },
     // Telefono a precargar en el primer contacto (ej: al crear un cliente desde un lead de WhatsApp).
@@ -242,9 +186,13 @@ export default {
       OTRO,
       steps: ['Cliente', 'Observación y aviso', 'Documentos', 'Confirmar'],
       step: 1,
-      info: { tipo_doc: [], areas: [], usuarios: [], motivos: [], tipos_contacto: [], tipos_documento: [] },
+      // Combos del wizard (areas/usuarios/motivos/tipos de documento) via endpoint alta-rapida.
+      info: { areas: [], usuarios: [], motivos: [], tipos_documento: [] },
+      // Combos de la ficha (los mismos que la carga normal: paises, provincias, nacionalidad, etc.).
+      infoFicha: this.infoFichaVacia(),
       limites: { max_adjuntos: 10, max_adjuntos_mb: 20 },
       urlUploads: config.serverURI.concat('upload/docs'),
+      cliente: this.nuevoCliente(),
       form: this.nuevoForm(),
       files: [],
       adjuntos: [],
@@ -270,18 +218,17 @@ export default {
       const q = this.filtroUsuarios.trim().toLowerCase()
       return this.info.usuarios.filter(u => !q || u.name.toLowerCase().indexOf(q) !== -1)
     },
-    contactosValidos () {
-      return this.form.contactos.filter(c => c.val && c.val.trim() !== '')
+    telefonosValidos () {
+      return (this.cliente.telefonos || []).filter(t => t && t.val && String(t.val).trim() !== '')
+    },
+    emailsValidos () {
+      return (this.cliente.emails || []).filter(m => m && m.val && String(m.val).trim() !== '')
     },
     nombresDestinatarios () {
       return this.info.usuarios.filter(u => this.form.destinatarios.indexOf(u.id) !== -1).map(u => u.name).join(', ')
     },
     motivoTexto () {
       return this.form.motivo === OTRO ? (this.form.motivoOtro || '').trim() : this.form.motivo
-    },
-    documentoTexto () {
-      const t = this.info.tipo_doc.find(o => o.id === this.form.tipo_doc_id)
-      return (t ? t.nombre + ' ' : '') + (this.form.nro_doc || '')
     }
   },
   filters: {
@@ -298,16 +245,66 @@ export default {
     }
   },
   methods: {
-    nuevoForm () {
+    infoFichaVacia () {
       return {
+        sexo: [], tipo_doc: [], nacionalidad: [], estado_civil: [], paises: [], provincias: [],
+        categorias: [], empresas_referencia: [], tipos_aporte: [], tipos_soc: [], cond_iva: [],
+        libros_estudio: []
+      }
+    },
+    nuevoCliente () {
+      return {
+        id: 0,
         personeria: 'H',
         nombre_completo: '',
         cuit: '',
-        sinCuit: false,
-        tipo_doc_id: null,
+        sexo: '',
+        tipo_doc_id: '',
         nro_doc: '',
+        nacionalidad: '',
+        fecha_nac: '',
+        fecha_ing_pais: '',
+        pais_id: '',
+        provincia_id: '',
+        localidad: '',
+        cp: '',
+        direccion: '',
+        clp_extranjero: '',
+        estado_civil: '',
+        nombre_conyuge: '',
+        apellido_conyuge: '',
+        tipo_doc_conyuge_id: '',
+        nro_doc_conyuge: '',
+        email_conyuge: '',
+        telefono_conyuge: '',
+        fecha_casamiento: '',
+        fecha_enviudez: '',
+        hijos_comun: '',
+        anios_convivencia: '',
+        categoria: 'P',
+        empresa_referencia_id: null,
+        tipo_aporte_id: null,
+        tipo_sociedad_id: '',
+        cond_iva_id: '',
+        libros_estudio: '',
+        nombre_rep_legal: '',
+        sede_social: '',
+        directorio: '',
+        fecha_vto_directorio: '',
+        dom_fiscal: '',
+        actividad: '',
+        facultades: '',
+        ubicacion_carpeta: '',
+        nro_correlativo: '',
+        clave_seguridad_social: '',
+        clave_fiscal: '',
         fecha_entrevista: moment().format('DD/MM/YYYY'),
-        contactos: [{ kind: 'T', val: '', tipo: null, tipoOtro: '' }],
+        telefonos: [],
+        emails: []
+      }
+    },
+    nuevoForm () {
+      return {
         observacion: '',
         destinatarios: [],
         motivo: null,
@@ -317,10 +314,10 @@ export default {
     },
     reset () {
       this.step = 1
+      this.cliente = this.nuevoCliente()
       this.form = this.nuevoForm()
       if (this.prefillTelefono) {
-        this.form.contactos[0].kind = 'T'
-        this.form.contactos[0].val = this.prefillTelefono
+        this.cliente.telefonos.push({ val: this.prefillTelefono, desc: 'Celular' })
       }
       this.files = []
       this.adjuntos = []
@@ -328,55 +325,18 @@ export default {
       this.errores = []
       this.guardando = false
       this.resultado = null
-      // El default del tipo de contacto ("Celular") se aplica recién en cargarCombos(),
-      // cuando el catálogo ya está disponible; fijarlo acá lo dejaría en "Otro".
     },
     cargarCombos () {
-      if (this.cargado) {
-        this.aplicarTipoContactoDefault()
-        return
-      }
-      Api.combos('alta-rapida').then((resp) => {
-        this.info = resp.data
-        this.limites = resp.data.limites || this.limites
+      if (this.cargado) return
+      Promise.all([
+        Api.combos('alta-rapida'),
+        Api.combos('am-cliente')
+      ]).then(([ar, ficha]) => {
+        this.info = ar.data
+        this.limites = ar.data.limites || this.limites
+        this.infoFicha = ficha.data
         this.cargado = true
-        this.aplicarTipoContactoDefault()
       })
-    },
-    tipoContactoDefault () {
-      // Por defecto "Celular"; si no existe en el catálogo, la primera opción.
-      const list = this.info.tipos_contacto || []
-      const cel = list.find(o => (o.nombre || '').trim().toLowerCase() === 'celular')
-      return cel ? cel.nombre : (list.length ? list[0].nombre : OTRO)
-    },
-    tipoDocDefaultDni () {
-      // Por defecto DNI (el catálogo lo tiene como "D.N.I"); se normaliza para matchear.
-      const list = this.info.tipo_doc || []
-      const norm = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '')
-      const dni = list.find(o => norm(o.nombre) === 'DNI')
-      return dni ? dni.id : null
-    },
-    aplicarTipoContactoDefault () {
-      const def = this.tipoContactoDefault()
-      this.form.contactos.forEach(c => { if (!c.tipo) c.tipo = def })
-    },
-    onSinCuit () {
-      if (this.form.sinCuit) {
-        this.form.cuit = ''
-        if (!this.form.tipo_doc_id) this.form.tipo_doc_id = this.tipoDocDefaultDni()
-      } else {
-        this.form.tipo_doc_id = null
-        this.form.nro_doc = ''
-      }
-    },
-    agregarContacto () {
-      this.form.contactos.push({ kind: 'T', val: '', tipo: this.tipoContactoDefault(), tipoOtro: '' })
-    },
-    quitarContacto (i) {
-      this.form.contactos.splice(i, 1)
-    },
-    tipoContacto (c) {
-      return c.tipo === OTRO ? ((c.tipoOtro || '').trim() || 'Otro') : c.tipo
     },
     agregarArea (area) {
       this.info.usuarios.forEach(u => {
@@ -417,21 +377,10 @@ export default {
     quitarAdjunto (i) {
       this.adjuntos.splice(i, 1)
     },
+    // Validacion de los pasos 2 y 3 (el paso 1 lo valida CamposGenerales via $refs.campos.validar()).
     validarPaso (n) {
       const e = []
       const f = this.form
-      if (n === 1) {
-        if (!f.nombre_completo.trim()) e.push(f.personeria === 'J' ? 'Ingrese la razón social.' : 'Ingrese el nombre completo.')
-        if (!f.sinCuit && !f.cuit) e.push('Ingrese el CUIT/CUIL o marque "No tiene CUIT/CUIL".')
-        if (!f.sinCuit && f.cuit && !/^\d{2}-\d{7,8}-\d$/.test(f.cuit)) e.push('El CUIT/CUIL debe tener formato XX-XXXXXXXX-X.')
-        if (f.sinCuit && (!f.tipo_doc_id || !f.nro_doc.trim())) e.push('Sin CUIT/CUIL, ingrese tipo y número de documento.')
-        if (!f.fecha_entrevista) e.push('Ingrese la fecha de entrevista.')
-        if (this.contactosValidos.length === 0) e.push('Ingrese al menos un teléfono o un e-mail.')
-        this.contactosValidos.forEach(c => {
-          if (c.kind === 'E' && !EMAIL_RE.test(c.val.trim())) e.push('El e-mail "' + c.val + '" no es válido.')
-          if (c.tipo === OTRO && !(c.tipoOtro || '').trim()) e.push('Describa el tipo del contacto "' + c.val + '".')
-        })
-      }
       if (n === 2 && f.destinatarios.length) {
         if (!f.motivo) e.push('Seleccione el motivo del aviso.')
         if (f.motivo === OTRO && !(f.motivoOtro || '').trim()) e.push('Escriba el motivo del aviso.')
@@ -447,6 +396,13 @@ export default {
       return e.length === 0
     },
     siguiente () {
+      if (this.step === 1) {
+        this.$refs.campos.validar().then((errores) => {
+          this.errores = errores
+          if (errores.length === 0) this.step++
+        })
+        return
+      }
       if (this.validarPaso(this.step)) {
         this.step++
       }
@@ -456,22 +412,17 @@ export default {
       this.step--
     },
     payload () {
-      const f = this.form
-      const contactos = this.contactosValidos.map(c => ({ kind: c.kind, val: c.val.trim(), desc: this.tipoContacto(c) }))
+      const limpiar = (arr) => (arr || []).filter(x => x && x.val && String(x.val).trim() !== '')
+                                          .map(x => ({ val: String(x.val).trim(), desc: x.desc || null }))
+      const cliente = Object.assign({}, this.cliente, {
+        telefonos: limpiar(this.cliente.telefonos),
+        emails: limpiar(this.cliente.emails)
+      })
       return {
-        cliente: {
-          personeria: f.personeria,
-          nombre_completo: f.nombre_completo.trim(),
-          cuit: f.sinCuit ? '' : f.cuit,
-          tipo_doc_id: f.sinCuit ? f.tipo_doc_id : null,
-          nro_doc: f.sinCuit ? f.nro_doc.trim() : '',
-          fecha_entrevista: f.fecha_entrevista,
-          telefonos: contactos.filter(c => c.kind === 'T').map(c => ({ val: c.val, desc: c.desc })),
-          emails: contactos.filter(c => c.kind === 'E').map(c => ({ val: c.val, desc: c.desc }))
-        },
-        observacion: f.observacion.trim(),
-        destinatarios: f.destinatarios,
-        aviso: { motivo: this.motivoTexto, fecha: f.fecha_aviso },
+        cliente,
+        observacion: this.form.observacion.trim(),
+        destinatarios: this.form.destinatarios,
+        aviso: { motivo: this.motivoTexto, fecha: this.form.fecha_aviso },
         documentos: this.adjuntos.map(a => ({
           nombre: a.tipo === OTRO ? a.tipoOtro.trim() : a.tipo,
           nombre_archivo: a.nombre_archivo,
@@ -480,22 +431,30 @@ export default {
       }
     },
     confirmar () {
-      for (let n = 1; n <= 3; n++) {
-        if (!this.validarPaso(n)) {
-          this.step = n
+      this.$refs.campos.validar().then((errores) => {
+        if (errores.length) {
+          this.errores = errores
+          this.step = 1
           return
         }
-      }
-      this.guardando = true
-      this.errores = []
-      Api.request('POST', 'clientes/alta-rapida', this.payload()).then((resp) => {
-        this.guardando = false
-        this.resultado = resp.data.data
-        this.step = 5
-        this.$emit('created', this.resultado)
-      }, (err) => {
-        this.guardando = false
-        this.errores = [(err && err.message) || 'No se pudo completar el alta.']
+        for (let n = 2; n <= 3; n++) {
+          if (!this.validarPaso(n)) {
+            this.step = n
+            return
+          }
+        }
+        this.guardando = true
+        this.errores = []
+        Api.request('POST', 'clientes/alta-rapida', this.payload()).then((resp) => {
+          this.guardando = false
+          this.resultado = resp.data.data
+          this.step = 5
+          this.$emit('created', this.resultado)
+        }, (err) => {
+          this.guardando = false
+          this.errores = [(err && err.message) || 'No se pudo completar el alta.']
+          this.step = 1
+        })
       })
     },
     cerrar () {
@@ -558,33 +517,15 @@ export default {
 .alta-rapida .ar-steps li.done .ar-badge { background: rgba(255, 255, 255, .95); color: #2f6ea5; }
 
 /* --- Cuerpo --- */
-.alta-rapida .modal-body { padding: 24px 22px; }
+.alta-rapida .modal-body { padding: 24px 22px; max-height: 70vh; overflow-y: auto; }
 .alta-rapida .modal-body .alert-danger { border-radius: 8px; border: 1px solid #f1c7bc; }
 
-/* Etiquetas de campo y de sección */
-.alta-rapida .form-group > label,
+/* Etiquetas de sección */
 .alta-rapida .ar-section-label {
   display: block; font-size: 12.5px; font-weight: 600;
-  color: #41505c; margin-bottom: 6px; letter-spacing: .2px;
+  color: #41505c; margin-bottom: 6px; letter-spacing: .2px; margin-top: 4px;
 }
-.alta-rapida .ar-section-label { margin-top: 4px; }
-.alta-rapida .ar-section-label small,
-.alta-rapida .form-group > label small { font-weight: 500; color: #97a3ac; }
-
-/* Inputs y selects (bordes definidos: los grises no se pierden) */
-.alta-rapida .form-control {
-  height: 38px !important; line-height: 1.4 !important;
-  border: 1px solid #ccd6dd; border-radius: 7px;
-  padding: 6px 12px; color: #2d3a44; background-color: #fff;
-  box-shadow: none; transition: border-color .15s ease, box-shadow .15s ease;
-}
-.alta-rapida textarea.form-control { height: auto !important; }
-.alta-rapida .form-control:focus {
-  border-color: #337ab7; box-shadow: 0 0 0 3px rgba(51, 122, 183, .15);
-}
-.alta-rapida .form-control::-moz-placeholder { color: #9aa7b0; }
-.alta-rapida .form-control::-webkit-input-placeholder { color: #9aa7b0; }
-.alta-rapida .form-control:hover:not(:focus) { border-color: #b4c2cc; }
+.alta-rapida .ar-section-label small { font-weight: 500; color: #97a3ac; }
 
 /* Personería — control segmentado */
 .alta-rapida .ar-personeria { display: inline-flex; gap: 10px; flex-wrap: wrap; }
@@ -604,29 +545,7 @@ export default {
 .alta-rapida .ar-seg:has(input:checked) i { color: #337ab7; }
 .alta-rapida .ar-seg:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(51, 122, 183, .22); }
 
-/* Checkbox "No tiene CUIT" */
-.alta-rapida .checkbox { margin-top: 8px; }
-.alta-rapida .checkbox label { font-weight: 500; color: #54636e; }
-
-/* Contactos — tarjeta por fila */
-.alta-rapida .ar-contacto {
-  margin: 0 0 10px; padding: 12px 6px; align-items: flex-start;
-  background: #f6f9fb; border: 1px solid #e4ebf0; border-radius: 9px;
-}
-.alta-rapida .ar-contacto .form-group { margin-bottom: 0; }
-.alta-rapida .ar-contacto .btn-default {
-  margin-top: 2px; color: #b05a3c; background: #fff; border-color: #e0cac2;
-}
-.alta-rapida .ar-contacto .btn-default:hover { background: #fdf2ee; border-color: #d8a593; }
 .alta-rapida .ar-otro { margin-top: 8px; }
-
-/* Botón "Agregar contacto" */
-.alta-rapida .ar-add {
-  margin-top: 2px; padding: 8px 16px; font-weight: 600;
-  color: #337ab7; background: #fff; border: 1px dashed #9fb6c6; border-radius: 9px;
-  transition: all .15s ease;
-}
-.alta-rapida .ar-add:hover { background: #eaf3fb; border-color: #337ab7; color: #2a6496; }
 
 /* Destinatarios */
 .alta-rapida .ar-dest {
