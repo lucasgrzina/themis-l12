@@ -218,6 +218,7 @@ class LiquidacionXlsx
         $grupos = [1, 7, 13, 19]; // A, G, M, S
         $abogados = array_values($c['abogados']);
         $celdaPart = [];
+        $celdaPartUsd = [];
         foreach ($abogados as $i => $a) {
             $c0 = $grupos[$i % 4];
             $t = $inicio + intdiv($i, 4) * 8;
@@ -253,33 +254,51 @@ class LiquidacionXlsx
             $ws->setCellValue("{$L[4]}" . ($t + 3), "=+{$L[4]}$d*\$H\$2");
 
             $p = $t + 4;
-            $ws->setCellValue("{$L[0]}$p", 'PARTICIPACION');
+            $ws->setCellValue("{$L[0]}$p", 'PARTICIPACION $');
             $ws->setCellValue("{$L[3]}$p", (float) $a['pct']);
             $ws->getStyle("{$L[3]}$p")->getNumberFormat()->setFormatCode(self::PCT);
             $this->fill($ws, "{$L[3]}$p", self::INPUT);
             $ws->setCellValue("{$L[4]}$p", "=+{$L[4]}" . ($t + 3) . "*{$L[3]}$p");
             $this->bold($ws, "{$L[0]}$p:{$L[4]}$p");
 
+            // Participacion en U$S: base neta en U$S (fila HORAS TRABAJADAS) x % participacion
+            $pu = $t + 5;
+            $ws->setCellValue("{$L[0]}$pu", 'PARTICIPACION U$S');
+            $ws->setCellValue("{$L[4]}$pu", "=+{$L[4]}$d*{$L[3]}$p");
+            $this->bold($ws, "{$L[0]}$pu:{$L[4]}$pu");
+
             $ws->getStyle("{$L[1]}$d")->getNumberFormat()->setFormatCode(self::USD);
             $ws->getStyle("{$L[4]}$d")->getNumberFormat()->setFormatCode(self::USD);
             $ws->getStyle("{$L[4]}" . ($t + 3) . ":{$L[4]}$p")->getNumberFormat()->setFormatCode(self::MONEY);
+            $ws->getStyle("{$L[4]}$pu")->getNumberFormat()->setFormatCode(self::USD);
 
             $celdaPart[$a['abogado']] = "{$L[4]}$p";
+            $celdaPartUsd[$a['abogado']] = "{$L[4]}$pu";
         }
 
-        // ---- Resumen de participaciones -----------------------------------
+        // ---- Resumen de participaciones (U$S y $) -------------------------
         $s = $inicio + (int) ceil(max(1, count($abogados)) / 4) * 8 + 1;
+        $ws->setCellValue("A$s", 'PARTICIPACIONES POR ABOGADO');
+        $ws->setCellValue("D$s", 'U$S');
+        $ws->setCellValue("E$s", '$');
+        $this->bold($ws, "A$s:E$s");
+        $ws->getStyle("D$s:E$s")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $s++;
         $iniResumen = $s;
         $resumen = [];
         foreach ($abogados as $a) {
             $ws->setCellValue("A$s", 'PARTICIPACION ' . mb_strtoupper($a['abogado']));
+            $ws->setCellValue("D$s", '=+' . $celdaPartUsd[$a['abogado']]);
             $ws->setCellValue("E$s", '=+' . $celdaPart[$a['abogado']]);
+            $ws->getStyle("D$s")->getNumberFormat()->setFormatCode(self::USD);
             $ws->getStyle("E$s")->getNumberFormat()->setFormatCode(self::MONEY);
             $resumen[$a['abogado']] = "E$s";
             $s++;
         }
         $ws->setCellValue("A$s", 'TOTAL PARTICIPACIONES');
+        $ws->setCellValue("D$s", count($abogados) ? "=SUM(D$iniResumen:D" . ($s - 1) . ")" : 0);
         $ws->setCellValue("E$s", count($abogados) ? "=SUM(E$iniResumen:E" . ($s - 1) . ")" : 0);
+        $ws->getStyle("D$s")->getNumberFormat()->setFormatCode(self::USD);
         $ws->getStyle("E$s")->getNumberFormat()->setFormatCode(self::MONEY);
         $this->bold($ws, "A$s:E$s");
         $ws->setCellValue("E$rowPart", "=-E$s");

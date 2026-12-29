@@ -43,6 +43,7 @@ Route::group(['middleware' => ['jwt.auth']], function()
         Route::group(['prefix' => 'time'],function() {
             Route::get('abogados','CombosAPIController@timeAbogados');
             Route::get('categorias-abogado','CombosAPIController@timeCategoriasAbogado');
+            Route::get('clientes-liquidables','CombosAPIController@timeClientesLiquidables');
             Route::get('clientes/{con_horas?}','CombosAPIController@timeClientes');
             Route::get('am-horas','CombosAPIController@timeAMHoras');
             Route::get('referencias/{cliente_id}','CombosAPIController@timeReferencias');
@@ -227,6 +228,8 @@ Route::group(['middleware' => ['jwt.auth']], function()
 
         Route::delete('time-cliente-parametros/eliminar-seleccion', 'TimeClienteParametroAPIController@removeSelected');
         Route::resource('time-cliente-parametros', 'TimeClienteParametroAPIController');
+
+        Route::resource('time-cliente-aportantes', 'TimeClienteAportanteAPIController')->only(['index', 'store', 'destroy']);
 
         Route::delete('time-presupuestos/eliminar-seleccion', 'TimePresupuestoAPIController@removeSelected');
         Route::resource('time-presupuestos', 'TimePresupuestoAPIController');

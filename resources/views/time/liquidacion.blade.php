@@ -56,7 +56,7 @@ if (!function_exists('ffecha')) { function ffecha($d) { return $d ? \Carbon\Carb
                 <tr>
                     <th>Abogado</th><th>Categoría</th><th class="num">Hs</th><th class="num">Min</th>
                     <th class="num">Valor hora</th><th class="num">Bruto U$S</th>
-                    <th class="num">Part. %</th><th class="num">Participación $</th>
+                    <th class="num">Part. %</th><th class="num">Participación U$S</th><th class="num">Participación $</th>
                 </tr>
             </thead>
             <tbody>
@@ -69,6 +69,7 @@ if (!function_exists('ffecha')) { function ffecha($d) { return $d ? \Carbon\Carb
                     <td class="num">{{ fmt($a['valor_hora']) }}</td>
                     <td class="num">{{ fmt($a['bruto_usd']) }}</td>
                     <td class="num">{{ fmt($a['pct'] * 100) }}%</td>
+                    <td class="num">{{ fmt($a['participacion_usd'] ?? 0) }}</td>
                     <td class="num">{{ fmt($a['participacion']) }}</td>
                 </tr>
                 @endforeach
@@ -80,7 +81,7 @@ if (!function_exists('ffecha')) { function ffecha($d) { return $d ? \Carbon\Carb
             <tr><td class="lbl">Imp. al cto y dto</td><td class="val">-{{ fmt($c['imp_cto_dto']) }}</td></tr>
             <tr><td class="lbl">SIRCREB</td><td class="val">-{{ fmt($c['sircreb']) }}</td></tr>
             <tr><td class="lbl">Ret. Ganancias</td><td class="val">-{{ fmt($c['ret_gcias']) }}</td></tr>
-            <tr><td class="lbl">Participaciones</td><td class="val">-{{ fmt($c['total_participaciones']) }}</td></tr>
+            <tr><td class="lbl">Participaciones</td><td class="val">-{{ fmt($c['total_participaciones']) }} <span style="color:#777;font-size:9px;">(U$S {{ fmt($c['total_participaciones_usd'] ?? 0) }})</span></td></tr>
             <tr class="neto"><td class="lbl">NETO CVA</td><td class="val">{{ fmt($c['neto_cva']) }}</td></tr>
         </table>
         <div class="clear"></div>
