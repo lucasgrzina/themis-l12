@@ -453,7 +453,7 @@ class CombosAPIController extends AppBaseController
             return $query
                         ->whereVisible(true)
                         ->whereResponsable(true)
-                        ->whereIn('time_level',[1,5])
+                        ->whereIn('time_level',[1,2,5])
                         ->orderBy('name','asc');
         })->all(['id','name','categoria_abogado_id']);
 
