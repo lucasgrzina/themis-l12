@@ -47,6 +47,23 @@ class CombosAPIController extends AppBaseController
         })->all(['id','nombre_completo']);
         return $this->sendResponse($data, 'La operacion finalizo con exito');
     }
+
+    /**
+     * Clientes para el filtro del informe de liquidacion: excluye a los
+     * aportantes (sus horas se liquidan dentro del cliente destino).
+     */
+    public function timeClientesLiquidables(ClienteRepository $repo, Request $request)
+    {
+        $repo->pushCriteria(new RequestCriteria($request));
+        $data = $repo->orderBy('nombre_completo')->scopeQuery(function ($q) {
+            return $q->whereNotIn('id', function ($sub) {
+                $sub->select('cliente_aportante_id')->from('time_cliente_aportantes')
+                    ->whereNull('deleted_at');
+            });
+        })->all(['id', 'nombre_completo']);
+        return $this->sendResponse($data, 'La operacion finalizo con exito');
+    }
+
     public function roles(RolesRepository $repo)
     {
         //$repo->pushCriteria(new RequestCriteria($request));

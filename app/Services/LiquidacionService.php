@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cliente;
+use App\Models\TimeClienteAportante;
 use App\Models\TimeClienteParametro;
 use App\Models\TimeHora;
 use App\Models\TimeParticipacion;
@@ -66,7 +67,9 @@ class LiquidacionService
     private function clientesConActividad($desde, $hasta, $cliente_id)
     {
         if ($cliente_id) {
-            return [(int) $cliente_id];
+            // Si piden un aportante, se liquida su cliente destino (sus horas van ahi).
+            $destino = $this->destinoDe((int) $cliente_id);
+            return [$destino ?: (int) $cliente_id];
         }
         $conHoras = TimeHora::whereBetween('fecha', [$desde, $hasta])
             ->where(function ($q) {
@@ -77,7 +80,28 @@ class LiquidacionService
         $periodoMes = Carbon::parse($desde)->startOfMonth()->format('Y-m-d');
         $conPresup = TimePresupuesto::where('periodo', $periodoMes)
             ->distinct()->pluck('cliente_id')->toArray();
-        return array_values(array_unique(array_merge($conHoras, $conPresup)));
+
+        // Los aportantes no se liquidan por separado: se reemplazan por su destino.
+        $mapa = TimeClienteAportante::pluck('cliente_destino_id', 'cliente_aportante_id')->toArray();
+        $ids = array_map(function ($id) use ($mapa) {
+            return (int) ($mapa[$id] ?? $id);
+        }, array_merge($conHoras, $conPresup));
+
+        return array_values(array_unique($ids));
+    }
+
+    /** Ids de los clientes aportantes de un destino (sus horas se le suman). */
+    private function aportantesDe($clienteDestinoId)
+    {
+        return TimeClienteAportante::where('cliente_destino_id', $clienteDestinoId)
+            ->pluck('cliente_aportante_id')->map(function ($v) { return (int) $v; })->all();
+    }
+
+    /** Si el cliente es aportante, devuelve el id de su cliente destino; si no, null. */
+    private function destinoDe($clienteId)
+    {
+        $v = TimeClienteAportante::where('cliente_aportante_id', $clienteId)->value('cliente_destino_id');
+        return $v ? (int) $v : null;
     }
 
     /** Tipo de cambio del mes del periodo (o el mas reciente anterior). */
@@ -232,8 +256,11 @@ class LiquidacionService
 
         // Las horas marcadas 'No facturable' no se liquidan. Las sin clasificar
         // (nulo: timer/legado) siguen computando como hasta ahora.
+        // Incluye las horas de las empresas aportantes (se valuan con las tarifas
+        // y participaciones del cliente destino, es decir las de $cliente).
+        $clienteIds = array_merge([$cliente->id], $this->aportantesDe($cliente->id));
         $horasPorUser = TimeHora::select('user_id', DB::raw('SUM(minutos) as min'))
-            ->where('cliente_id', $cliente->id)
+            ->whereIn('cliente_id', $clienteIds)
             ->whereBetween('fecha', [$desde, $hasta])
             ->where(function ($q) {
                 $q->whereNull('tipo_facturacion')
@@ -269,6 +296,7 @@ class LiquidacionService
 
         $abogados = [];
         $totalParticipaciones = 0.0;
+        $totalParticipacionesUsd = 0.0;
         $minReales = 0;
 
         foreach ($minPorUser as $uid => $min) {
@@ -276,12 +304,15 @@ class LiquidacionService
             $tf = $this->tarifaPara(isset($usuarios[$uid]) ? $usuarios[$uid]->categoria_abogado_id : null, $tarifas);
             $horas = $min / 60.0;
             $brutoUsd = $horas * $tf['valor'];
-            $baseParticipacion = $horas * ($tf['valor'] * $factorNeto) * $tc; // en $
+            $baseParticipacionUsd = $horas * $tf['valor'] * $factorNeto; // en U$S
+            $baseParticipacion = $baseParticipacionUsd * $tc; // en $
             $pct = isset($pctPorUser[$uid]) ? $pctPorUser[$uid] : 0.0;
+            $participacionUsd = $baseParticipacionUsd * $pct;
             $participacion = $baseParticipacion * $pct;
 
             $minReales += $min;
             $totalParticipaciones += $participacion;
+            $totalParticipacionesUsd += $participacionUsd;
 
             $abogados[] = [
                 'user_id' => $uid,
@@ -293,8 +324,10 @@ class LiquidacionService
                 'valor_hora' => round($tf['valor'], 2),
                 'bruto_usd' => round($brutoUsd, 2),
                 'base_participacion' => round($baseParticipacion, 2),
+                'base_participacion_usd' => round($baseParticipacionUsd, 2),
                 'pct' => $pct,
                 'participacion' => round($participacion, 2),
+                'participacion_usd' => round($participacionUsd, 2),
                 'es_director' => false,
             ];
         }
@@ -304,9 +337,12 @@ class LiquidacionService
         // Director (parametros del cliente): se valua a la tarifa base
         if ($minDirector > 0 || $param['pct_director'] > 0) {
             $horas = $minDirector / 60.0;
-            $baseParticipacion = $horas * $tarifaBase['valor'] * $factorNeto * $tc;
+            $baseParticipacionUsd = $horas * $tarifaBase['valor'] * $factorNeto;
+            $baseParticipacion = $baseParticipacionUsd * $tc;
+            $participacionUsd = $baseParticipacionUsd * $param['pct_director'];
             $participacion = $baseParticipacion * $param['pct_director'];
             $totalParticipaciones += $participacion;
+            $totalParticipacionesUsd += $participacionUsd;
             $abogados[] = [
                 'user_id' => null,
                 'abogado' => 'Director',
@@ -317,8 +353,10 @@ class LiquidacionService
                 'valor_hora' => round($tarifaBase['valor'], 2),
                 'bruto_usd' => round($horas * $tarifaBase['valor'], 2),
                 'base_participacion' => round($baseParticipacion, 2),
+                'base_participacion_usd' => round($baseParticipacionUsd, 2),
                 'pct' => $param['pct_director'],
                 'participacion' => round($participacion, 2),
+                'participacion_usd' => round($participacionUsd, 2),
                 'es_director' => true,
             ];
         }
@@ -355,6 +393,7 @@ class LiquidacionService
             'sircreb' => round($sircreb, 2),
             'ret_gcias' => round($retGcias, 2),
             'total_participaciones' => round($totalParticipaciones, 2),
+            'total_participaciones_usd' => round($totalParticipacionesUsd, 2),
             'neto_cva' => round($netoCva, 2),
         ];
     }

@@ -65,7 +65,7 @@
               <tr>
                 <th>Abogado</th><th>Categoría</th><th class="text-right">Hs</th><th class="text-right">Min</th>
                 <th class="text-right">Valor hora</th><th class="text-right">Bruto U$S</th>
-                <th class="text-right">Part. %</th><th class="text-right">Participación $</th>
+                <th class="text-right">Part. %</th><th class="text-right">Participación U$S</th><th class="text-right">Participación $</th>
               </tr>
             </thead>
             <tbody>
@@ -77,6 +77,7 @@
                 <td class="text-right">{{ num(a.valor_hora) }}</td>
                 <td class="text-right">{{ num(a.bruto_usd) }}</td>
                 <td class="text-right">{{ num(a.pct * 100) }}%</td>
+                <td class="text-right">{{ num(a.participacion_usd) }}</td>
                 <td class="text-right">{{ num(a.participacion) }}</td>
               </tr>
             </tbody>
@@ -106,7 +107,7 @@
                     <tr><td>Imp. al cto y dto</td><td class="text-right">-{{ num(c.imp_cto_dto) }}</td></tr>
                     <tr><td>SIRCREB</td><td class="text-right">-{{ num(c.sircreb) }}</td></tr>
                     <tr><td>Ret. Ganancias</td><td class="text-right">-{{ num(c.ret_gcias) }}</td></tr>
-                    <tr><td>Participaciones</td><td class="text-right">-{{ num(c.total_participaciones) }}</td></tr>
+                    <tr><td>Participaciones</td><td class="text-right">-{{ num(c.total_participaciones) }} <small class="text-muted">(U$S {{ num(c.total_participaciones_usd) }})</small></td></tr>
                   </template>
                   <template v-else>
                     <tr><td>Subtotal $</td><td class="text-right">{{ num(c.subtotal) }}</td></tr>
@@ -171,7 +172,7 @@ export default {
     }
   },
   mounted () {
-    Api.combos('time/clientes').then(resp => { this.clientes = resp.data })
+    Api.combos('time/clientes-liquidables').then(resp => { this.clientes = resp.data })
   },
   methods: {
     hs (min) { return Math.floor(min / 60) },

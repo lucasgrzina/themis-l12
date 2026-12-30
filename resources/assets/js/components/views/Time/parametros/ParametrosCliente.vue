@@ -124,6 +124,43 @@
       </div>
     </div>
 
+    <!-- EMPRESAS APORTANTES -->
+    <div class="box" v-if="cliente.modelo_facturacion === 'horas'">
+      <div class="box-header with-border">
+        <h3 class="box-title">Empresas que aportan sus horas a este cliente</h3>
+        <div class="box-tools pull-right">
+          <button class="btn btn-primary btn-sm" @click="nuevoAportante()" v-if="!aportanteForm"><i class="fa fa-plus"></i> Agregar</button>
+        </div>
+      </div>
+      <div class="box-body table-responsive no-padding">
+        <table class="table table-hover">
+          <thead>
+            <tr><th>Empresa aportante</th><th class="text-right">Acciones</th></tr>
+          </thead>
+          <tbody>
+            <tr v-if="aportanteForm">
+              <td><v-select v-model="aportanteForm.cliente" :options="clientesAportables" label="nombre_completo" placeholder="Seleccione empresa..."></v-select></td>
+              <td class="text-right">
+                <button class="btn btn-success btn-xs" @click="guardarAportante()"><i class="fa fa-check"></i></button>
+                <button class="btn btn-default btn-xs" @click="aportanteForm = null"><i class="fa fa-times"></i></button>
+              </td>
+            </tr>
+            <tr v-for="a in aportantes" :key="a.id">
+              <td>{{ a.aportante ? a.aportante.nombre_completo : ('#' + a.cliente_aportante_id) }}</td>
+              <td class="text-right">
+                <button class="btn btn-danger btn-xs" @click="eliminar('time-cliente-aportantes/', a, cargarAportantes)"><i class="fa fa-trash"></i></button>
+              </td>
+            </tr>
+            <tr v-if="!aportantes.length && !aportanteForm"><td colspan="2" class="text-center text-muted">Sin empresas aportantes</td></tr>
+          </tbody>
+        </table>
+        <p class="text-muted" style="padding:0 10px 8px;font-size:11px;">
+          Las horas de estas empresas se suman a las de este cliente en la liquidación y se valúan con sus tarifas y participaciones.
+          Las empresas aportantes no se liquidan por separado ni aparecen en el filtro del informe.
+        </p>
+      </div>
+    </div>
+
     <!-- PARTICIPACIONES -->
     <div class="box">
       <div class="box-header with-border">
@@ -284,10 +321,19 @@ export default {
       participaciones: [],
       participacionesExternas: [],
       presupuestos: [],
+      aportantes: [],
       tarifaForm: null,
       partForm: null,
       partExtForm: null,
-      presupForm: null
+      presupForm: null,
+      aportanteForm: null
+    }
+  },
+  computed: {
+    clientesAportables () {
+      if (!this.cliente) return []
+      let asignadas = this.aportantes.map(a => a.cliente_aportante_id)
+      return this.clientes.filter(c => c.id !== this.cliente.id && asignadas.indexOf(c.id) === -1)
     }
   },
   mounted () {
@@ -302,7 +348,7 @@ export default {
     },
     mesPrimerDia (mes) { return mes ? mes + '-01' : null },
     onChangeCliente (item) {
-      this.tarifaForm = this.parametroForm = this.partForm = this.partExtForm = this.presupForm = null
+      this.tarifaForm = this.parametroForm = this.partForm = this.partExtForm = this.presupForm = this.aportanteForm = null
       if (!item) { this.cliente = null; this.clienteSel = null; return }
       this.clienteSel = item
       Api.get('clientes/' + item.id).then(resp => {
@@ -318,6 +364,7 @@ export default {
         this.cargarParticipaciones()
         this.cargarParticipacionesExternas()
         this.cargarPresupuestos()
+        this.cargarAportantes()
       })
     },
     cargarTarifas () {
@@ -452,6 +499,25 @@ export default {
         this.$store.dispatch('showSuccessNotification', r.data.message)
         this.presupForm = null
         this.cargarPresupuestos()
+      }, err => this.notificarError(err))
+    },
+    // --- Empresas aportantes ---
+    cargarAportantes () {
+      Api.get('time-cliente-aportantes?cliente_id=' + this.cliente.id + '&per_page=200').then(resp => { this.aportantes = resp.data.data })
+    },
+    nuevoAportante () {
+      this.aportanteForm = { cliente: null }
+    },
+    guardarAportante () {
+      if (!this.aportanteForm.cliente) {
+        this.$store.dispatch('showErrorNotification', 'Seleccione una empresa')
+        return
+      }
+      let data = { id: 0, cliente_destino_id: this.cliente.id, cliente_aportante_id: this.aportanteForm.cliente.id }
+      Api.store('time-cliente-aportantes/', data).then(r => {
+        this.$store.dispatch('showSuccessNotification', r.data.message)
+        this.aportanteForm = null
+        this.cargarAportantes()
       }, err => this.notificarError(err))
     },
     // --- común ---
